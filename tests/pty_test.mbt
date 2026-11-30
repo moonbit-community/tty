@@ -99,28 +99,6 @@ async fn build_sidecar() -> Unit {
 }
 
 ///|
-async fn read_until_text(
-  pty : @pty.Pty,
-  text : String,
-  timeout_ms~ : Int32 = 10000,
-) -> String {
-  let reader = pty.reader()
-  let needle = @utf8.encode(text)
-  let buf = Buffer()
-  @async.with_timeout(timeout_ms, () => {
-    for ;; {
-      let tmp = FixedArray::make(1024, b'\x00')
-      guard reader.read(tmp) is n && n > 0 else { break }
-      buf.write_bytesview(tmp.unsafe_reinterpret_as_bytes()[:n])
-      if buf.to_bytes().find(needle) is Some(_) {
-        break
-      }
-    }
-  })
-  @utf8.decode(buf.to_bytes())
-}
-
-///|
 async fn build_runner(name : String, target~ : String = "native") -> Unit {
   let (exit, _, stderr) = @process.collect_output("moon", [
     "-C",
@@ -210,91 +188,80 @@ async test "terminal queries preserve interleaved input on wasm through the side
 }
 
 ///|
-async test "Tty::open" {
-  @async.with_task_group() <| group => {
-    build_runner("open")
-    let pty = @pty.spawn(
-      group,
-      runner_args("open"),
-      cols=100,
-      rows=30,
-      no_wait=true,
-    )
-    defer pty.close()
-    let output = read_until_text(pty, "open-write: ok")
-    assert_true(output.contains("open: ok"))
-    assert_true(output.contains("rows: 30"))
-    assert_true(output.contains("cols: 100"))
-    assert_true(output.contains("open-write: ok"))
-    debug_inspect(pty.wait(), content="0")
+async fn run_open_test(
+  group : @async.TaskGroup[Unit],
+  target~ : String = "native",
+  start_timeout_ms~ : Int32 = 10000,
+) -> Unit {
+  build_runner("open", target~)
+  if target == "wasm" {
+    build_sidecar()
   }
+  let pty = @pty.spawn(
+    group,
+    runner_args("open", target~),
+    cols=100,
+    rows=30,
+    no_wait=true,
+  )
+  defer pty.close()
+  let output = read_until_or_fail(
+    pty,
+    "open-write: ok",
+    timeout_ms=start_timeout_ms,
+  )
+  assert_true(output.contains("open: ok"))
+  assert_true(output.contains("rows: 30"))
+  assert_true(output.contains("cols: 100"))
+  debug_inspect(pty.wait(), content="0")
+}
+
+///|
+async fn run_resize_test(
+  group : @async.TaskGroup[Unit],
+  target~ : String = "native",
+  start_timeout_ms~ : Int32 = 10000,
+) -> Unit {
+  build_runner("resize", target~)
+  if target == "wasm" {
+    build_sidecar()
+  }
+  let pty = @pty.spawn(
+    group,
+    runner_args("resize", target~),
+    cols=100,
+    rows=30,
+    no_wait=true,
+  )
+  defer pty.close()
+  ignore(read_until_or_fail(pty, "ready", timeout_ms=start_timeout_ms))
+  pty.write(b"x")
+  ignore(read_until_or_fail(pty, "armed"))
+  pty.resize(cols=101, rows=31)
+  ignore(read_until_or_fail(pty, "resize: rows=31 cols=101"))
+  debug_inspect(pty.wait(), content="0")
+}
+
+///|
+async test "Tty::open" {
+  @async.with_task_group() <| group => { run_open_test(group) }
 }
 
 ///|
 async test "resize event" {
-  @async.with_task_group() <| group => {
-    build_runner("resize")
-    let pty = @pty.spawn(
-      group,
-      runner_args("resize"),
-      cols=100,
-      rows=30,
-      no_wait=true,
-    )
-    defer pty.close()
-    assert_true(read_until_text(pty, "ready").contains("ready"))
-    pty.write(b"x")
-    assert_true(read_until_text(pty, "armed").contains("armed"))
-    pty.resize(cols=101, rows=31)
-    let output = read_until_text(pty, "resize:")
-    assert_true(output.contains("resize: rows=31 cols=101"))
-    debug_inspect(pty.wait(), content="0")
-  }
+  @async.with_task_group() <| group => { run_resize_test(group) }
 }
 
 ///|
 async test "Tty::open on wasm through the sidecar" {
   @async.with_task_group() <| group => {
-    build_runner("open", target="wasm")
-    build_sidecar()
-    let pty = @pty.spawn(
-      group,
-      runner_args("open", target="wasm"),
-      cols=100,
-      rows=30,
-      no_wait=true,
-    )
-    defer pty.close()
-    let output = read_until_text(pty, "open-write: ok", timeout_ms=30000)
-    assert_true(output.contains("open: ok"))
-    assert_true(output.contains("rows: 30"))
-    assert_true(output.contains("cols: 100"))
-    assert_true(output.contains("open-write: ok"))
-    debug_inspect(pty.wait(), content="0")
+    run_open_test(group, target="wasm", start_timeout_ms=30000)
   }
 }
 
 ///|
 async test "resize event on wasm through the sidecar" {
   @async.with_task_group() <| group => {
-    build_runner("resize", target="wasm")
-    build_sidecar()
-    let pty = @pty.spawn(
-      group,
-      runner_args("resize", target="wasm"),
-      cols=100,
-      rows=30,
-      no_wait=true,
-    )
-    defer pty.close()
-    assert_true(
-      read_until_text(pty, "ready", timeout_ms=30000).contains("ready"),
-    )
-    pty.write(b"x")
-    assert_true(read_until_text(pty, "armed").contains("armed"))
-    pty.resize(cols=101, rows=31)
-    let output = read_until_text(pty, "resize:")
-    assert_true(output.contains("resize: rows=31 cols=101"))
-    debug_inspect(pty.wait(), content="0")
+    run_resize_test(group, target="wasm", start_timeout_ms=30000)
   }
 }
