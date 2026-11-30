@@ -15,14 +15,8 @@ test "write cursor sequences" {
     written(buf => @vt.write_cursor_up(buf, 12)),
     @vt.cursor_up(12),
   )
-  @debug.assert_eq(
-    written(buf => @vt.write_cursor_down(buf, 1)),
-    @vt.cursor_down(1),
-  )
-  @debug.assert_eq(
-    written(buf => @vt.write_cursor_down(buf, 12)),
-    @vt.cursor_down(12),
-  )
+  @debug.assert_eq(written(buf => @vt.write_cursor_down(buf, 1)), b"\x1b[B")
+  @debug.assert_eq(written(buf => @vt.write_cursor_down(buf, 12)), b"\x1b[12B")
   @debug.assert_eq(
     written(buf => @vt.write_cursor_forward(buf, 1)),
     @vt.cursor_forward(1),
@@ -41,27 +35,27 @@ test "write cursor sequences" {
   )
   @debug.assert_eq(
     written(buf => @vt.write_cursor_next_line(buf, 1)),
-    @vt.cursor_next_line(1),
+    b"\x1b[E",
   )
   @debug.assert_eq(
     written(buf => @vt.write_cursor_next_line(buf, 12)),
-    @vt.cursor_next_line(12),
+    b"\x1b[12E",
   )
   @debug.assert_eq(
     written(buf => @vt.write_cursor_prev_line(buf, 1)),
-    @vt.cursor_prev_line(1),
+    b"\x1b[F",
   )
   @debug.assert_eq(
     written(buf => @vt.write_cursor_prev_line(buf, 12)),
-    @vt.cursor_prev_line(12),
+    b"\x1b[12F",
   )
   @debug.assert_eq(
     written(buf => @vt.write_cursor_horizontal_absolute(buf, 1)),
-    @vt.cursor_horizontal_absolute(1),
+    b"\x1b[G",
   )
   @debug.assert_eq(
     written(buf => @vt.write_cursor_horizontal_absolute(buf, 12)),
-    @vt.cursor_horizontal_absolute(12),
+    b"\x1b[12G",
   )
   @debug.assert_eq(
     written(buf => @vt.write_cursor_position(buf, 1, 1)),
@@ -70,19 +64,6 @@ test "write cursor sequences" {
   @debug.assert_eq(
     written(buf => @vt.write_cursor_position(buf, 3, 4)),
     @vt.cursor_position(3, 4),
-  )
-}
-
-///|
-test "write sgr sequences" {
-  @debug.assert_eq(written(buf => @vt.write_sgr1(buf, 0)), @vt.sgr1(0))
-  @debug.assert_eq(
-    written(buf => @vt.write_sgr3(buf, 38, 5, 42)),
-    @vt.sgr3(38, 5, 42),
-  )
-  @debug.assert_eq(
-    written(buf => @vt.write_sgr5(buf, 38, 2, 1, 127, 255)),
-    @vt.sgr5(38, 2, 1, 127, 255),
   )
 }
 

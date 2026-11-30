@@ -79,7 +79,7 @@ test "parse functional keys and extension event kinds" {
     @kitty.parse_key([[Some(57442)], [Some(1), Some(3)]]),
     Some(@public_input.KeyEvent::new(Modifier(LeftControl), kind=Release)),
   )
-  match @kitty.parse_csi_key_report([[Some(1)], [Some(5), Some(2)]]) {
+  match @kitty.parse_modifier_report([Some(5), Some(2)]) {
     Some(report) =>
       @debug.assert_eq(
         report.key_event(Up),

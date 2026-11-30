@@ -45,16 +45,6 @@ pub fn write_cursor_down(buf : @buffer.Buffer, n : Int32) -> Unit {
 }
 
 ///|
-/// Cursor Down (CUD), ECMA-48.
-pub fn cursor_down(n : Int32) -> Bytes {
-  if n <= 1 {
-    b"\x1b[B"
-  } else {
-    csi1(n, b'B')
-  }
-}
-
-///|
 /// Cursor Forward (CUF), ECMA-48.
 pub fn write_cursor_forward(buf : @buffer.Buffer, n : Int32) -> Unit {
   if n <= 1 {
@@ -105,32 +95,12 @@ pub fn write_cursor_next_line(buf : @buffer.Buffer, n : Int32) -> Unit {
 }
 
 ///|
-/// Cursor Next Line (CNL), ECMA-48.
-pub fn cursor_next_line(n : Int32) -> Bytes {
-  if n <= 1 {
-    b"\x1b[E"
-  } else {
-    csi1(n, b'E')
-  }
-}
-
-///|
 /// Cursor Previous Line (CPL), ECMA-48.
 pub fn write_cursor_prev_line(buf : @buffer.Buffer, n : Int32) -> Unit {
   if n <= 1 {
     buf.write_bytesview(b"\x1b[F")
   } else {
     write_csi1(buf, n, b'F')
-  }
-}
-
-///|
-/// Cursor Previous Line (CPL), ECMA-48.
-pub fn cursor_prev_line(n : Int32) -> Bytes {
-  if n <= 1 {
-    b"\x1b[F"
-  } else {
-    csi1(n, b'F')
   }
 }
 
@@ -144,16 +114,6 @@ pub fn write_cursor_horizontal_absolute(
     buf.write_bytesview(b"\x1b[G")
   } else {
     write_csi1(buf, n, b'G')
-  }
-}
-
-///|
-/// Cursor Character Absolute (CHA), ECMA-48.
-pub fn cursor_horizontal_absolute(n : Int32) -> Bytes {
-  if n <= 1 {
-    b"\x1b[G"
-  } else {
-    csi1(n, b'G')
   }
 }
 

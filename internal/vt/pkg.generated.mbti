@@ -13,17 +13,9 @@ pub let bold : Bytes
 
 pub fn cursor_back(Int32) -> Bytes
 
-pub fn cursor_down(Int32) -> Bytes
-
 pub fn cursor_forward(Int32) -> Bytes
 
-pub fn cursor_horizontal_absolute(Int32) -> Bytes
-
-pub fn cursor_next_line(Int32) -> Bytes
-
 pub fn cursor_position(Int32, Int32) -> Bytes
-
-pub fn cursor_prev_line(Int32) -> Bytes
 
 pub fn cursor_up(Int32) -> Bytes
 
@@ -123,12 +115,6 @@ pub fn set_foreground(@color.Color) -> Bytes
 
 pub fn set_top_bottom_margins(Int32, Int32) -> Bytes
 
-pub fn sgr1(Int32) -> Bytes
-
-pub fn sgr3(Int32, Int32, Int32) -> Bytes
-
-pub fn sgr5(Int32, Int32, Int32, Int32, Int32) -> Bytes
-
 pub let show_cursor : Bytes
 
 pub let underline : Bytes
@@ -158,12 +144,6 @@ pub fn write_set_clipboard(@buffer.Buffer, StringView) -> Unit
 pub fn write_set_foreground(@buffer.Buffer, @color.Color) -> Unit
 
 pub fn write_set_top_bottom_margins(@buffer.Buffer, Int32, Int32) -> Unit
-
-pub fn write_sgr1(@buffer.Buffer, Int32) -> Unit
-
-pub fn write_sgr3(@buffer.Buffer, Int32, Int32, Int32) -> Unit
-
-pub fn write_sgr5(@buffer.Buffer, Int32, Int32, Int32, Int32, Int32) -> Unit
 
 // Errors
 

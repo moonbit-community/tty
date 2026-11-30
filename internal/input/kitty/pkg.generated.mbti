@@ -6,8 +6,6 @@ import {
 }
 
 // Values
-pub fn parse_csi_key_report(Array[Array[Int32?]]) -> ModifierReport?
-
 pub fn parse_key(Array[Array[Int32?]]) -> @input.KeyEvent?
 
 pub fn parse_modifier_report(Array[Int32?]) -> ModifierReport?

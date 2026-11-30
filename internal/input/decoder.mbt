@@ -17,7 +17,6 @@ pub(open) trait ByteReader {
 /// traffic.
 struct EventReader {
   mut data : FixedArray[Byte]
-  mut head : Int32
   mut read : Int32
   mut tail : Int32
 }
@@ -27,7 +26,6 @@ struct EventReader {
 pub fn EventReader::new() -> EventReader {
   {
     data: FixedArray::make(EventReaderInitialBufferCapacity, b'\x00'),
-    head: 0,
     read: 0,
     tail: 0,
   }
@@ -76,7 +74,7 @@ async fn[R : ByteReader] EventReader::read_byte(
 
 ///|
 fn EventReader::unread_byte(self : EventReader) -> Unit {
-  guard! self.read > self.head
+  guard! self.read > 0
   self.read -= 1
 }
 
@@ -87,7 +85,7 @@ fn EventReader::rollback_to(self : EventReader, read : Int32) -> Unit {
 
 ///|
 fn EventReader::view(self : EventReader) -> BytesView {
-  self.data.unsafe_reinterpret_as_bytes()[self.head:self.read]
+  self.data.unsafe_reinterpret_as_bytes()[:self.read]
 }
 
 ///|
@@ -113,7 +111,6 @@ fn EventReader::ensure_capacity(self : EventReader, extra : Int32) -> Unit {
 ///|
 fn EventReader::commit(self : EventReader) -> Unit {
   if self.read == self.tail {
-    self.head = 0
     self.read = 0
     self.tail = 0
   } else {
@@ -121,7 +118,6 @@ fn EventReader::commit(self : EventReader) -> Unit {
     if remaining > 0 {
       self.data.blit_to(self.data, len=remaining, src_offset=self.read)
     }
-    self.head = 0
     self.read = 0
     self.tail = remaining
   }

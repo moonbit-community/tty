@@ -156,17 +156,13 @@ pub async fn Tty::restore_cursor(Self) -> Unit
 pub async fn Tty::reverse_index(Self) -> Unit
 pub async fn Tty::save_cursor(Self) -> Unit
 pub async fn Tty::set_background(Self, @color.Color) -> Unit
-#alias(bold, deprecated)
 pub async fn Tty::set_bold(Self) -> Unit
 pub async fn Tty::set_clipboard(Self, StringView) -> Unit
 pub async fn Tty::set_cursor_position(Self, Int32, Int32) -> Unit
 pub async fn Tty::set_foreground(Self, @color.Color) -> Unit
-#alias(italic, deprecated)
 pub async fn Tty::set_italic(Self) -> Unit
-#alias(reverse, deprecated)
 pub async fn Tty::set_reverse(Self) -> Unit
 pub async fn Tty::set_top_bottom_margins(Self, Int32, Int32) -> Unit
-#alias(underline, deprecated)
 pub async fn Tty::set_underline(Self) -> Unit
 pub async fn Tty::show_cursor(Self) -> Unit
 pub fn Tty::window_size(Self) -> WindowSize raise @os_error.OSError
@@ -180,7 +176,6 @@ pub async fn[T] Tty::with_raw_mode(Self, async () -> T) -> T
 pub async fn[T] Tty::with_synchronized_update(Self, async () -> T) -> T
 pub async fn[T] Tty::with_top_bottom_margins(Self, Int32, Int32, async () -> T) -> T
 pub async fn Tty::write(Self, &@io.Data) -> Unit
-pub async fn Tty::write_string(Self, String) -> Unit
 
 #derive(Eq, @debug.Debug)
 pub struct WindowSize {

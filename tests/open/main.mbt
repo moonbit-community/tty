@@ -6,5 +6,5 @@ async fn main {
   @stdio.stdout.write("open: ok\n")
   @stdio.stdout.write("rows: \{size.rows}\n")
   @stdio.stdout.write("cols: \{size.cols}\n")
-  tty.write_string("open-write: ok\n")
+  tty.write("open-write: ok\n")
 }

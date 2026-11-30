@@ -423,7 +423,6 @@ pub async fn Tty::reset_background(self : Self) -> Unit {
 
 ///|
 /// Set bold or increased intensity.
-#alias(bold, deprecated)
 pub async fn Tty::set_bold(self : Self) -> Unit {
   self.write(@vt.bold)
 }
@@ -436,7 +435,6 @@ pub async fn Tty::reset_bold(self : Self) -> Unit {
 
 ///|
 /// Set italic text.
-#alias(italic, deprecated)
 pub async fn Tty::set_italic(self : Self) -> Unit {
   self.write(@vt.italic)
 }
@@ -449,7 +447,6 @@ pub async fn Tty::reset_italic(self : Self) -> Unit {
 
 ///|
 /// Set underlined text.
-#alias(underline, deprecated)
 pub async fn Tty::set_underline(self : Self) -> Unit {
   self.write(@vt.underline)
 }
@@ -462,7 +459,6 @@ pub async fn Tty::reset_underline(self : Self) -> Unit {
 
 ///|
 /// Set reverse video.
-#alias(reverse, deprecated)
 pub async fn Tty::set_reverse(self : Self) -> Unit {
   self.write(@vt.reverse)
 }
