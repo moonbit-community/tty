@@ -3,7 +3,7 @@
 Low-level terminal primitives for MoonBit.
 
 `moonbit-community/tty` provides a small foundation for programs that need to talk to a
-real terminal: tty detection, raw mode, terminal size queries, output
+real terminal: controlling terminal open, raw mode, terminal size queries, output
 commands, color values, and host input decoding. It is intentionally below a
 full TUI framework. It does not own a screen model, layout engine, widget tree,
 pane system, or scrollback buffer.
@@ -14,32 +14,27 @@ This module is early. Public APIs are still being shaped around small terminal
 programs and the examples in this repository.
 
 On native targets `Tty::open()` uses `moonbitlang/core/async/tty` directly to
-talk to the controlling terminal. On wasm targets (run with `moonrun`),
-`Tty::open()` holds the terminal through a sidecar process: a small C program
-that owns the terminal and relays input, resize events and output over pipes
-(`sidecar/README.md`). The sidecar executable is embedded in the package per OS
-and architecture and written to a temporary directory when needed; the
-`TTY_SIDECAR` environment variable overrides it with an executable of your own.
-Only `Tty::open()` has terminal capabilities: `Tty::stdio()` and `Tty::new` are
-plain stream handles, and `window_size`, `enter_raw_mode` and `leave_raw_mode`
-on them raise `OSError(ENOTSUP)`. The raw mode operations and `close` are
-`async`. `isatty` raises on wasm.
+talk to the controlling terminal, with no C stubs in this module. On wasm
+targets (run with `moonrun`), `Tty::open()` holds the terminal through a
+sidecar process: a small C program that owns the terminal and relays input,
+resize events and output over pipes (`sidecar/README.md`). The sidecar
+executable is embedded in the package per OS and architecture and written to a
+temporary directory when needed; the `TTY_SIDECAR` environment variable
+overrides it with an executable of your own. `Tty::open()` is the sole
+constructor for `Tty`, and raw mode operations and `close` are `async`.
 
 ## Packages
 
 ### `moonbit-community/tty`
 
-The root package owns coordinated terminal handles and stateful terminal
-operations.
+The root package owns coordinated controlling-terminal handles and stateful
+terminal operations.
 
-Use `Tty` when an operation needs a real terminal handle:
+Use `Tty::open()` when an operation needs a real terminal handle:
 
-- process stdio: `Tty::stdio()`
 - controlling terminal: `Tty::open()`
-- custom handles: `Tty::new(input, output)` with `Reader` and `Writer` traits
-  for async files, stdio, and OS pipes
-- raw mode: `Tty::enter_raw_mode` returns a `State` that
-  `Tty::leave_raw_mode` restores; `Tty::with_raw_mode` scopes the pair
+- raw mode: `Tty::enter_raw_mode` and `Tty::leave_raw_mode` (idempotent);
+  `Tty::with_raw_mode` scopes the pair
 - terminal size: `Tty::window_size`
 - cursor position report: `Tty::query_cursor_position`
 - kitty keyboard protocol support query: `Tty::query_kitty_keyboard_support`
@@ -103,7 +98,8 @@ Write terminal commands through a `Tty`:
 
 ```moonbit
 async fn main {
-  let tty = @tty.Tty::stdio()
+  let tty = @tty.Tty::open()
+  defer tty.close()
   tty.hide_cursor()
   tty.set_cursor_position(1, 1)
   tty.set_bold()

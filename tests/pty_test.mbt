@@ -137,16 +137,94 @@ async fn build_runner(name : String, target~ : String = "native") -> Unit {
 }
 
 ///|
-async test "isatty" {
+priv struct PtyStream {
+  pty : @pty.Pty
+  buf : Buffer
+  mut cursor : Int32
+}
+
+///|
+async fn PtyStream::wait_bytes(
+  self : PtyStream,
+  needle : BytesView,
+  timeout_ms~ : Int32 = 10000,
+) -> Unit {
+  let reader = self.pty.reader()
+  @async.with_timeout(timeout_ms, () => {
+    for ;; {
+      let bytes = self.buf.to_bytes()
+      if bytes[self.cursor:].find(needle) is Some(index) {
+        self.cursor += index + needle.length()
+        return
+      }
+      let tmp = FixedArray::make(1024, b'\x00')
+      guard reader.read(tmp) is n && n > 0 else {
+        fail("pty closed before matching expected bytes")
+      }
+      self.buf.write_bytesview(tmp.unsafe_reinterpret_as_bytes()[:n])
+    }
+  })
+}
+
+///|
+async fn run_query_test(
+  group : @async.TaskGroup[Unit],
+  target~ : String = "native",
+  start_timeout_ms~ : Int32 = 10000,
+) -> Unit {
+  if is_windows() {
+    // Windows ConPTY intercepts CPR/DA1/OSC queries and synthesizes its own
+    // replies instead of forwarding the raw query bytes to the PTY master.
+    return
+  }
+  build_runner("query", target~)
+  if target == "wasm" {
+    build_sidecar()
+  }
+  let pty = @pty.spawn(
+    group,
+    runner_args("query", target~),
+    cols=100,
+    rows=30,
+    no_wait=true,
+  )
+  defer pty.close()
+  let stream : PtyStream = { pty, buf: Buffer(), cursor: 0, }
+  stream.wait_bytes(b"\x1b[6n", timeout_ms=start_timeout_ms)
+  pty.write(b"a\x1b[7;9R")
+  stream.wait_bytes(b"\x1b]10;?\x1b\\")
+  pty.write(b"\x1b[I\x1b]10;rgb:ff/00/80\x07")
+  stream.wait_bytes(b"\x1b]11;?\x1b\\")
+  pty.write(b"\x1b]11;rgb:0000/ffff/0000\x1b\\")
+  stream.wait_bytes(b"\x1b]12;?\x1b\\")
+  pty.write(b"\x1b]12;rgb:0/0/f\x07")
+  stream.wait_bytes(b"\x1b[?u\x1b[c")
+  pty.write(b"b\x1b[?1u")
+  stream.wait_bytes(b"\x1b[?u\x1b[c")
+  pty.write(b"\x1b[?1;2c")
+  stream.wait_bytes(b"kitty-no: false")
+  let output = @utf8.decode(stream.buf.to_bytes())
+  assert_true(output.contains("cpr: row=7 col=9"))
+  assert_true(output.contains("after-cpr: char=a"))
+  assert_true(
+    output.contains("colors: fg=65535,0,32896 bg=0,65535,0 cursor=0,0,65535"),
+  )
+  assert_true(output.contains("after-colors: focus-in"))
+  assert_true(output.contains("kitty-yes: true"))
+  assert_true(output.contains("after-kitty: char=b"))
+  assert_true(output.contains("kitty-no: false"))
+  debug_inspect(pty.wait(), content="0")
+}
+
+///|
+async test "terminal queries preserve interleaved input" {
+  @async.with_task_group() <| group => { run_query_test(group) }
+}
+
+///|
+async test "terminal queries preserve interleaved input on wasm through the sidecar" {
   @async.with_task_group() <| group => {
-    build_runner("isatty")
-    let pty = @pty.spawn(group, runner_args("isatty"), no_wait=true)
-    defer pty.close()
-    let output = read_until_text(pty, "isatty(stderr): true")
-    assert_true(output.contains("isatty(stdin): true"))
-    assert_true(output.contains("isatty(stdout): true"))
-    assert_true(output.contains("isatty(stderr): true"))
-    debug_inspect(pty.wait(), content="0")
+    run_query_test(group, target="wasm", start_timeout_ms=30000)
   }
 }
 

@@ -182,7 +182,8 @@ async fn write_attributes(tty : @tty.Tty) -> Unit {
 
 ///|
 async fn main {
-  let tty = @tty.Tty::stdio()
+  let tty = @tty.Tty::open()
+  defer tty.close()
   writeln(tty, "tty color and style specimen")
   writeln(tty, "")
   write_attributes(tty)

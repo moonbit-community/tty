@@ -1,15 +1,34 @@
 ///|
-async fn with_input(
-  bytes : Bytes,
-  f : async (@input.EventReader) -> Unit,
-) -> Unit {
+priv struct PipeSource(@io.PipeRead)
+
+///|
+impl @input.ByteReader for PipeSource with fn read_byte(self) {
+  self.0.read_exactly(1)[0]
+}
+
+///|
+priv struct PipeEvents {
+  decoder : @input.EventReader
+  source : PipeSource
+}
+
+///|
+async fn PipeEvents::read_event(
+  self : PipeEvents,
+  esc_timeout_ms~ : Int32 = 50,
+) -> @input.Event {
+  self.decoder.read_event(self.source, esc_timeout_ms~)
+}
+
+///|
+async fn with_input(bytes : Bytes, f : async (PipeEvents) -> Unit) -> Unit {
   @async.with_task_group() <| group => {
     let (reader, writer) = @io.pipe()
     group.spawn_bg() <| () => {
       defer writer.close()
       writer.write(bytes)
     }
-    f(@input.EventReader::new(reader))
+    f({ decoder: @input.EventReader::new(), source: PipeSource(reader), })
     reader.close()
   }
 }
@@ -19,7 +38,7 @@ async fn with_delayed_input(
   first : Bytes,
   second : Bytes,
   delay : Int32,
-  f : async (@input.EventReader) -> Unit,
+  f : async (PipeEvents) -> Unit,
 ) -> Unit {
   @async.with_task_group() <| group => {
     let (reader, writer) = @io.pipe()
@@ -29,7 +48,7 @@ async fn with_delayed_input(
       @async.sleep(delay)
       writer.write(second)
     }
-    f(@input.EventReader::new(reader))
+    f({ decoder: @input.EventReader::new(), source: PipeSource(reader), })
     reader.close()
   }
 }

@@ -1,10 +1,6 @@
 ///|
 test "ensure capacity handles zero sized buffer" {
-  let (reader, writer) = @io.pipe()
-  defer reader.close()
-  defer writer.close()
   let events = EventReader::{
-    reader,
     data: FixedArray::make(0, b'\x00'),
     head: 0,
     read: 0,

@@ -112,16 +112,21 @@ fn Command::write_to(self : Command, buf : @buffer.Buffer) -> Unit {
 }
 
 ///|
+fn encode_commands(commands : Array[Command]) -> Bytes {
+  let buf = @buffer.Buffer()
+  for command in commands {
+    command.write_to(buf)
+  }
+  buf.to_bytes()
+}
+
+///|
 /// Execute terminal output commands with one serialized write.
 pub async fn Tty::execute(self : Self, commands : Array[Command]) -> Unit {
   if commands.length() == 0 {
     return
   }
-  let buf = @buffer.Buffer()
-  for command in commands {
-    command.write_to(buf)
-  }
-  self.write(buf.to_bytes())
+  self.write(encode_commands(commands))
 }
 
 ///|

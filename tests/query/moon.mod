@@ -1,4 +1,4 @@
-name = "moonbit-community/tty/tests/isatty"
+name = "moonbit-community/tty/tests/query"
 
 version = "0.1.0"
 

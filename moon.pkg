@@ -1,13 +1,10 @@
 import {
   "moonbitlang/async",
-  "moonbitlang/async/types" @async/types,
-  "moonbitlang/async/fs" @async/fs,
-  "moonbitlang/async/pipe" @async/pipe,
-  "moonbitlang/async/stdio" @async/stdio,
   "moonbitlang/async/os_error",
   "moonbitlang/async/io" @async/io,
   "moonbitlang/core/buffer",
   "moonbitlang/core/debug",
+  "moonbitlang/core/encoding/utf8",
   "moonbit-community/tty/color",
   "moonbit-community/tty/input" @public_input,
   "moonbit-community/tty/internal/lock",
@@ -27,24 +24,11 @@ import {
 }
 
 import {
-  "moonbitlang/async",
-  "moonbitlang/async/pipe" @async/pipe,
-  "moonbitlang/async/stdio" @async/stdio,
   "moonbitlang/core/debug",
-  "moonbit-community/tty/input" @public_input,
 } for "test"
-
-import {
-  "moonbitlang/async",
-  "moonbitlang/core/debug",
-} for "wbtest"
 
 supported_targets = "-all+native+wasm"
 
 options(
-  "native-stub": [ "isatty.c" ],
-  targets: {
-    "terminal_native.mbt": [ "native" ],
-    "terminal_wasm.mbt": [ "wasm" ],
-  },
+  targets: { "tty_native.mbt": [ "native" ], "tty_wasm.mbt": [ "wasm" ] },
 )

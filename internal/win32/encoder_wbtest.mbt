@@ -73,6 +73,14 @@ fn encode_records(records : Array[InputRecord]) -> Bytes {
 }
 
 ///|
+priv struct PipeSource(@async/io.PipeRead)
+
+///|
+impl @input.ByteReader for PipeSource with fn read_byte(self) {
+  self.0.read_exactly(1)[0]
+}
+
+///|
 /// Encode records and decode `count` events from the bytes with the shared
 /// terminal input decoder.
 async fn decode_records(
@@ -87,9 +95,10 @@ async fn decode_records(
       defer writer.close()
       writer.write(bytes)
     }
-    let decoder = @input.EventReader::new(reader)
+    let decoder = @input.EventReader::new()
+    let source = PipeSource(reader)
     for _ in 0..<count {
-      events.push(decoder.read_event())
+      events.push(decoder.read_event(source))
     }
     reader.close()
   }

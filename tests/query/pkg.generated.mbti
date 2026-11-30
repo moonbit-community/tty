@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "moonbit-community/tty/tests/isatty"
+package "moonbit-community/tty/tests/query"
 
 // Values
 
