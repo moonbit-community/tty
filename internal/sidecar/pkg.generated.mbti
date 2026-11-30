@@ -56,7 +56,6 @@ pub async fn Sidecar::_direct_read(Self, FixedArray[Byte], offset~ : Int32, max_
 pub fn Sidecar::_get_internal_buffer(Self) -> @io.ReaderBuffer
 pub fn Sidecar::close(Self) -> Unit
 pub async fn Sidecar::drop(Self, Int32) -> Int32
-pub fn Sidecar::is_raw(Self) -> Bool
 pub fn Sidecar::pid(Self) -> Int32
 pub async fn Sidecar::read(Self, FixedArray[Byte], offset? : Int32, max_len? : Int32) -> Int32
 pub async fn Sidecar::read_all(Self) -> &@io.Data

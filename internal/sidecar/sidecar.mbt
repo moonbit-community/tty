@@ -36,7 +36,6 @@ struct Sidecar {
   mut cols : Int32
   // Encodes the Windows sidecar's `RECORD` frames into VT input bytes.
   records : @win32.RecordEncoder
-  mut raw : Bool
   // Input bytes received but not yet handed out by `_direct_read`.
   mut pending : BytesView
   mut closed : Bool
@@ -81,7 +80,6 @@ pub async fn spawn(
     rows: 0,
     cols: 0,
     records: @win32.RecordEncoder::new(),
-    raw: false,
     pending: b""[:],
     closed: false,
     reaped: false,
@@ -118,11 +116,6 @@ pub fn Sidecar::size(self : Sidecar) -> (Int32, Int32) {
 }
 
 ///|
-pub fn Sidecar::is_raw(self : Sidecar) -> Bool {
-  self.raw
-}
-
-///|
 /// Next frame from the sidecar with the size bookkeeping applied, `None`
 /// once it has exited. Not to be mixed with reads through `@io.Reader`.
 pub async fn Sidecar::read_frame(self : Sidecar) -> Frame? {
@@ -137,7 +130,6 @@ pub async fn Sidecar::read_frame(self : Sidecar) -> Frame? {
 ///|
 pub async fn Sidecar::set_raw(self : Sidecar, on : Bool) -> Unit {
   self.conn.set_raw(on)
-  self.raw = on
 }
 
 ///|

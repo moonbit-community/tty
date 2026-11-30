@@ -5,12 +5,17 @@ const Esc : Byte = b'\x1b'
 const EventReaderInitialBufferCapacity : Int32 = 8
 
 ///|
+/// Async byte source consumed by `EventReader::read_event`.
+pub(open) trait ByteReader {
+  async fn read_byte(Self) -> Byte
+}
+
+///|
 /// Internal low-level terminal byte stream decoder.
 ///
 /// Root `Tty` uses this to coordinate user input with terminal response
 /// traffic.
 struct EventReader {
-  reader : &@io.Reader
   mut data : FixedArray[Byte]
   mut head : Int32
   mut read : Int32
@@ -18,10 +23,9 @@ struct EventReader {
 }
 
 ///|
-/// Create an event reader over an async byte reader.
-pub fn EventReader::new(reader : &@io.Reader) -> EventReader {
+/// Create an event reader with an empty decode window.
+pub fn EventReader::new() -> EventReader {
   {
-    reader,
     data: FixedArray::make(EventReaderInitialBufferCapacity, b'\x00'),
     head: 0,
     read: 0,
@@ -30,45 +34,44 @@ pub fn EventReader::new(reader : &@io.Reader) -> EventReader {
 }
 
 ///|
-/// Read one terminal stream event.
+/// Read one terminal stream event from `source`.
 ///
 /// `esc_timeout_ms` is the short wait used after an event has started to
 /// disambiguate standalone Esc and incomplete multi-byte sequences.
-pub async fn EventReader::read_event(
+pub async fn[R : ByteReader] EventReader::read_event(
   self : EventReader,
+  source : R,
   esc_timeout_ms~ : Int32 = 50,
 ) -> Event {
   let start = self.read
   errdefer self.rollback_to(start)
-  let byte = self.read_byte()
+  let byte = self.read_byte(source)
   let event = if byte == Esc {
-    read_escape(self, esc_timeout_ms)
+    read_escape(self, source, esc_timeout_ms)
   } else {
-    Input(read_byte_event(self, byte, esc_timeout_ms))
+    Input(read_byte_event(self, source, byte, esc_timeout_ms))
   }
   self.commit()
   event
 }
 
 ///|
-async fn EventReader::read_byte(self : EventReader) -> Byte {
+async fn[R : ByteReader] EventReader::read_byte(
+  self : EventReader,
+  source : R,
+) -> Byte {
   if self.read < self.tail {
     let byte = self.data[self.read]
     self.read += 1
     byte
   } else {
-    let byte = self.read_byte_raw()
+    let byte = source.read_byte()
     self.ensure_capacity(1)
     self.data[self.tail] = byte
     self.tail += 1
     self.read += 1
     byte
   }
-}
-
-///|
-async fn EventReader::read_byte_raw(self : EventReader) -> Byte {
-  self.reader.read_exactly(1)[0]
 }
 
 ///|
@@ -125,8 +128,12 @@ fn EventReader::commit(self : EventReader) -> Unit {
 }
 
 ///|
-async fn read_escape(reader : EventReader, esc_timeout_ms : Int32) -> Event {
-  guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte())
+async fn[R : ByteReader] read_escape(
+  reader : EventReader,
+  source : R,
+  esc_timeout_ms : Int32,
+) -> Event {
+  guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte(source))
     is Some(byte) else {
     Input(Key(@public_input.KeyEvent::new(Escape)))
   }
@@ -135,9 +142,9 @@ async fn read_escape(reader : EventReader, esc_timeout_ms : Int32) -> Event {
       reader.unread_byte()
       Input(Key(@public_input.KeyEvent::new(Escape)))
     }
-    b'[' => read_csi(reader, esc_timeout_ms~)
-    b']' => read_osc(reader, esc_timeout_ms~)
-    b'O' => Input(read_ss3(reader, esc_timeout_ms~))
+    b'[' => read_csi(reader, source, esc_timeout_ms~)
+    b']' => read_osc(reader, source, esc_timeout_ms~)
+    b'O' => Input(read_ss3(reader, source, esc_timeout_ms~))
     0x20..<0x7f as byte =>
       Input(
         Key(
@@ -152,9 +159,13 @@ async fn read_escape(reader : EventReader, esc_timeout_ms : Int32) -> Event {
 }
 
 ///|
-async fn read_osc(reader : EventReader, esc_timeout_ms~ : Int32) -> Event {
+async fn[R : ByteReader] read_osc(
+  reader : EventReader,
+  source : R,
+  esc_timeout_ms~ : Int32,
+) -> Event {
   for ;; {
-    guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte())
+    guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte(source))
       is Some(byte) else {
       return match reader.view() {
         [Esc, b']'] =>
@@ -172,7 +183,9 @@ async fn read_osc(reader : EventReader, esc_timeout_ms~ : Int32) -> Event {
     match byte {
       b'\x07' => return parse_osc(reader.view())
       Esc => {
-        guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte())
+        guard @async.with_timeout_opt(esc_timeout_ms, () => {
+            reader.read_byte(source)
+          })
           is Some(byte) else {
           return Input(Unknown(reader.view().to_owned()))
         }
@@ -271,11 +284,12 @@ fn hex_digit(byte : Byte) -> Int32? {
 }
 
 ///|
-async fn read_ss3(
+async fn[R : ByteReader] read_ss3(
   reader : EventReader,
+  source : R,
   esc_timeout_ms~ : Int32,
 ) -> @public_input.InputEvent {
-  guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte())
+  guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte(source))
     is Some(byte) else {
     return Unknown(reader.view().to_owned())
   }
@@ -287,10 +301,14 @@ async fn read_ss3(
 }
 
 ///|
-async fn read_csi(reader : EventReader, esc_timeout_ms~ : Int32) -> Event {
+async fn[R : ByteReader] read_csi(
+  reader : EventReader,
+  source : R,
+  esc_timeout_ms~ : Int32,
+) -> Event {
   let mut seen_intermediate = false
   for ;; {
-    guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte())
+    guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte(source))
       is Some(byte) else {
       return match reader.view() {
         [Esc, b'['] =>
@@ -312,7 +330,7 @@ async fn read_csi(reader : EventReader, esc_timeout_ms~ : Int32) -> Event {
       0x20..<0x30 => seen_intermediate = true
       0x40..<0x7f =>
         break if is_bracketed_paste_start(reader.view()) {
-          read_bracketed_paste(reader, esc_timeout_ms~)
+          read_bracketed_paste(reader, source, esc_timeout_ms~)
         } else {
           parse_csi(reader.view())
         }
@@ -330,12 +348,13 @@ fn is_bracketed_paste_start(csi : BytesView) -> Bool {
 }
 
 ///|
-async fn read_bracketed_paste(
+async fn[R : ByteReader] read_bracketed_paste(
   reader : EventReader,
+  source : R,
   esc_timeout_ms~ : Int32,
 ) -> Event {
   for ;; {
-    guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte())
+    guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte(source))
       is Some(_) else {
       return Input(Unknown(reader.view().to_owned()))
     }
@@ -694,8 +713,9 @@ fn parse_win32_input_mode_key(
 }
 
 ///|
-async fn read_byte_event(
+async fn[R : ByteReader] read_byte_event(
   reader : EventReader,
+  source : R,
   byte : Byte,
   esc_timeout_ms : Int32,
 ) -> @public_input.InputEvent {
@@ -735,13 +755,14 @@ async fn read_byte_event(
       let char = byte.to_char()
       Key(@public_input.KeyEvent::new(Char(char), text=[char]))
     }
-    _ => read_utf8_text(reader, byte, esc_timeout_ms~)
+    _ => read_utf8_text(reader, source, byte, esc_timeout_ms~)
   }
 }
 
 ///|
-async fn read_utf8_text(
+async fn[R : ByteReader] read_utf8_text(
   reader : EventReader,
+  source : R,
   first : Byte,
   esc_timeout_ms~ : Int32,
 ) -> @public_input.InputEvent {
@@ -749,7 +770,7 @@ async fn read_utf8_text(
     return Unknown([first])
   }
   for _ in 1..<len {
-    guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte())
+    guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte(source))
       is Some(byte) else {
       return Unknown(reader.view().to_owned())
     }

@@ -21,49 +21,23 @@ pub(all) enum Event {
 priv suberror Resized
 
 ///|
-/// Coordinated terminal input/output handle.
+/// Coordinated controlling-terminal handle.
 ///
-/// `Tty` is for terminal protocols that need to write a request and read the
-/// response from the same terminal input stream. It does not model a screen.
-///
-/// A handle from `Tty::open` owns the controlling terminal (via
-/// `moonbitlang/core/async/tty` on native and `internal/sidecar` on wasm);
-/// handles from `Tty::new` and `Tty::stdio` are plain streams and have no
-/// terminal state of their own.
+/// `Tty` owns the controlling terminal (via `moonbitlang/core/async/tty` on
+/// native and `internal/sidecar` on wasm) and coordinates VT command output,
+/// input decoding, resize notifications, and request/response protocols. It
+/// does not model a screen.
 struct Tty {
-  input : &Reader
-  output : &Writer
+  backend : Backend
   // Decodes terminal input as VT bytes on every platform.
   reader : @input.EventReader
   pending_input : Array[@public_input.InputEvent]
   // Serializes output writes so a single `write`/`write_string` call lands on
   // the terminal atomically with respect to other concurrent writers.
   write_lock : @lock.Lock
-  terminal : Terminal?
   // A resize noticed while a request/response query owned the reader; it is
   // reported by the next `read_event`.
   mut resize_pending : Bool
-}
-
-///|
-/// Create a coordinated terminal handle from input and output handles.
-pub fn[I : Reader, O : Writer] Tty::new(input : I, output : O) -> Tty {
-  let input = input as &Reader
-  {
-    input,
-    output: output as &Writer,
-    reader: @input.EventReader::new(input as &@async/io.Reader),
-    pending_input: [],
-    write_lock: @lock.Lock::new(),
-    terminal: None,
-    resize_pending: false,
-  }
-}
-
-///|
-/// Wrap process stdio as one coordinated terminal handle.
-pub fn Tty::stdio() -> Tty {
-  Tty::new(@async/stdio.stdin, @async/stdio.stdout)
 }
 
 ///|
@@ -73,29 +47,21 @@ pub fn Tty::stdio() -> Tty {
 /// held by a sidecar process named by `TTY_SIDECAR` or embedded for the host
 /// (see `sidecar/README.md`). Input, resize events and output all go through it.
 pub async fn Tty::open() -> Tty {
-  let terminal = Terminal::open()
   {
-    input: terminal,
-    output: terminal,
-    reader: @input.EventReader::new(terminal as &@async/io.Reader),
+    backend: open_backend(),
+    reader: @input.EventReader::new(),
     pending_input: [],
     write_lock: @lock.Lock::new(),
-    terminal: Some(terminal),
     resize_pending: false,
   }
 }
 
 ///|
-/// Close the underlying input and output handles.
+/// Close the terminal handle.
 ///
-/// Closing stdio-backed handles is a no-op. For a handle from `Tty::open`
-/// this restores raw mode if active and, on wasm, ends and reaps the sidecar.
+/// Restores raw mode if active and, on wasm, ends and reaps the sidecar.
 pub async fn Tty::close(self : Self) -> Unit nocancel {
-  self.input.close()
-  self.output.close()
-  if self.terminal is Some(terminal) {
-    terminal.wait()
-  }
+  backend_close(self.backend)
 }
 
 ///|
@@ -115,7 +81,7 @@ pub async fn Tty::read_event(
       self.resize_pending = false
       return Resize(self.window_size())
     }
-    try read_decoded_input_event(self.reader, esc_timeout_ms) catch {
+    try self.read_decoded_input_event(esc_timeout_ms) catch {
       Resized => self.resize_pending = true
       error => raise error
     } noraise {
@@ -125,12 +91,12 @@ pub async fn Tty::read_event(
 }
 
 ///|
-async fn read_decoded_input_event(
-  reader : @input.EventReader,
+async fn Tty::read_decoded_input_event(
+  self : Self,
   esc_timeout_ms : Int32,
 ) -> Event {
   for ;; {
-    match reader.read_event(esc_timeout_ms~) {
+    match self.reader.read_event(self, esc_timeout_ms~) {
       Input(event) => return Input(event)
       CursorPosition(..) => ()
       KeyboardEnhancementFlags(_) => ()
@@ -148,7 +114,7 @@ async fn Tty::read_internal_event(
   esc_timeout_ms~ : Int32 = 50,
 ) -> @input.Event {
   for ;; {
-    try self.reader.read_event(esc_timeout_ms~) catch {
+    try self.reader.read_event(self, esc_timeout_ms~) catch {
       Resized => self.resize_pending = true
       error => raise error
     } noraise {
@@ -165,7 +131,8 @@ async fn Tty::read_internal_event(
 /// a multi-call sequence atomic, assemble it into one buffer and issue a single
 /// `write`.
 pub async fn Tty::write(self : Self, data : &@async/io.Data) -> Unit {
-  self.write_lock.with_lock(() => @async/io.Writer::write(self.output, data))
+  let bytes = data.binary()
+  self.write_lock.with_lock(() => backend_write(self.backend, bytes[:]))
 }
 
 ///|
@@ -176,7 +143,8 @@ pub async fn Tty::write(self : Self, data : &@async/io.Data) -> Unit {
 /// a multi-call sequence atomic, assemble it into one string and issue a single
 /// `write_string`.
 pub async fn Tty::write_string(self : Self, string : String) -> Unit {
-  self.write_lock.with_lock(() => @async/io.Writer::write(self.output, string))
+  let bytes = @utf8.encode(string)
+  self.write_lock.with_lock(() => backend_write(self.backend, bytes[:]))
 }
 
 ///|

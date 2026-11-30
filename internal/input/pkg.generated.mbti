@@ -2,7 +2,6 @@
 package "moonbit-community/tty/internal/input"
 
 import {
-  "moonbitlang/async/io",
   "moonbitlang/core/debug",
 }
 
@@ -24,9 +23,12 @@ pub fn Event::not_equal(Self, Self) -> Bool
 pub fn Event::to_repr(Self) -> @debug.Repr
 
 type EventReader
-pub fn EventReader::new(&@io.Reader) -> Self
-pub async fn EventReader::read_event(Self, esc_timeout_ms? : Int32) -> Event
+pub fn EventReader::new() -> Self
+pub async fn[R : ByteReader] EventReader::read_event(Self, R, esc_timeout_ms? : Int32) -> Event
 
 // Type aliases
 
 // Traits
+pub(open) trait ByteReader {
+  async fn read_byte(Self) -> Byte
+}

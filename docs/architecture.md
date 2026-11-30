@@ -26,14 +26,9 @@ place to preserve decisions that would otherwise be rediscovered in chat.
 The root `moonbit-community/tty` package owns platform tty handles and stateful terminal
 operations:
 
-- `Tty`, a narrow handle that coordinates one terminal input stream and output
-  stream for terminal capabilities and request/response protocols
-- `Tty::stdio` and `Tty::open` convenience constructors for process stdio and
-  `/dev/tty` style handles where supported
-- `Reader` and `Writer`, terminal-handle traits that extend async I/O with
-  descriptor and close operations for `Tty::new`
-  (`moonbitlang/async` files, stdio handles, and OS pipes implement them)
-- `isatty`
+- `Tty`, a narrow handle opened via `Tty::open()` that owns the controlling
+  terminal and coordinates VT output, input decoding, resize notifications, and
+  request/response protocols
 - terminal window size queries through `Tty`
 - decoded root terminal events through `Tty`
 - coordinated cursor position report queries through `Tty`
@@ -55,18 +50,15 @@ operations:
   `Tty::with_raw_mode`
 
 On native targets, `Tty::open()` is backed directly by
-`moonbitlang/core/async/tty`; on wasm targets, the terminal device is owned by
-a sidecar process (`sidecar/`), driven by `internal/sidecar`. The root package
-holds no platform FFI for raw mode, size, or resize (`isatty.c` remains on
-native because `moonbitlang/core/async/tty` does not provide `isatty`).
+`moonbitlang/core/async/tty` with no C stubs in this package; on wasm targets,
+the terminal device is owned by a sidecar process (`sidecar/`), driven by
+`internal/sidecar`. `Tty` directly stores the target backend (`@core_tty.Tty`
+on native, `@sidecar.Sidecar` on wasm) and implements `internal/input.ByteReader`
+privately without a wrapper `Terminal` struct.
 
-`Tty` is intentionally opaque and non-generic. `Tty::new` accepts concrete
-handles through root `Reader`/`Writer` trait bounds and stores trait objects
-internally so public `Tty` methods do not carry concrete input/output types.
-`Tty::stdio` and `Tty::open` are convenience constructors over those traits.
-Raw file and stdio I/O belongs to `moonbitlang/async/fs` and
-`moonbitlang/async/stdio`; the root package should not duplicate those APIs with
-thin wrapper types.
+`Tty` is intentionally opaque and non-generic. Raw file and stdio I/O belongs
+to `moonbitlang/async/fs` and `moonbitlang/async/stdio`; the root package does
+not wrap stream handles or expose `isatty`.
 
 ### Internal VT Helpers
 
@@ -159,7 +151,8 @@ stream events for the root package.
 
 Current shape:
 
-- `EventReader` reads from an `@io.Reader`.
+- `EventReader` holds the byte-decoding window and reads bytes on demand from
+  any `ByteReader` passed to `EventReader::read_event`.
 - `EventReader::read_event` owns the ESC timeout boundary and returns internal
   terminal stream events.
 - Internal stream `Event` contains public user input events and terminal
@@ -241,12 +234,14 @@ import or embed `internal/sidecar`.
 On wasm, the Unix sidecar forwards VT bytes and the Windows sidecar forwards
 raw console `INPUT_RECORD`s that `internal/sidecar` encodes into VT bytes; on
 native, `moonbitlang/core/async/tty` delivers VT bytes on every platform, so
-the root sees one VT byte stream everywhere. Only `Tty::open()` creates a
-terminal-backed handle; stream handles from `Tty::new` and `Tty::stdio` have
-no terminal capabilities. The wasm sidecar decision is recorded in
-`docs/plans/2026-10-22-wasm-sidecar-backend.md`, and the native
+the root sees one VT byte stream everywhere. `Tty::open()` is the sole
+constructor for `Tty`, so every `Tty` handle owns a controlling terminal with
+full raw mode, size, and resize capabilities. The wasm sidecar decision is
+recorded in `docs/plans/2026-10-22-wasm-sidecar-backend.md`, the native
 `moonbitlang/core/async/tty` switch is recorded in
-`docs/plans/2026-11-27-native-core-tty-backend.md`.
+`docs/plans/2026-11-27-native-core-tty-backend.md`, and the removal of stream
+handles, `isatty`, and the `Terminal` wrapper is recorded in
+`docs/plans/2026-11-30-narrow-tty-no-native-stub.md`.
 
 Window size is exposed through `Tty` because callers usually need the visible
 screen buffer size while coordinating terminal input and output. On native it
@@ -277,15 +272,14 @@ does not enable private mode 9001 on the terminal.
 
 ## Raw Mode
 
-Raw mode is a property of the controlling terminal, so it is only available on
-handles from `Tty::open()`. `enter_raw_mode` returns an opaque `State`
-recording whether the terminal was already raw, and `leave_raw_mode` restores
-exactly that, so nested scopes compose when each caller restores the state it
-captured; `Tty::with_raw_mode` is the scoped form and restores even under
-cancellation. Both are `async` because on wasm they are sidecar commands. On
-native, `moonbitlang/core/async/tty` restores the saved terminal state when the
-event loop exits; on wasm, the sidecar restores the terminal when the program
-goes away, however it goes away.
+Raw mode is a property of the controlling terminal opened via `Tty::open()`.
+`enter_raw_mode` and `leave_raw_mode` are idempotent `async` operations (no
+`State` token or local raw flag is tracked, matching
+`moonbitlang/core/async/tty`), and `Tty::with_raw_mode` is the scoped form that
+restores even under cancellation. Both are `async` because on wasm they are
+sidecar commands. On native, `moonbitlang/core/async/tty` restores the saved
+terminal state when the event loop exits; on wasm, the sidecar restores the
+terminal when the program goes away, however it goes away.
 
 ## VT Sequences
 
