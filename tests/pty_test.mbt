@@ -137,33 +137,16 @@ async fn build_runner(name : String, target~ : String = "native") -> Unit {
 }
 
 ///|
-priv struct PtyStream {
-  pty : @pty.Pty
-  buf : Buffer
-  mut cursor : Int32
-}
-
-///|
-async fn PtyStream::wait_bytes(
-  self : PtyStream,
-  needle : BytesView,
+async fn read_until_or_fail(
+  pty : @pty.Pty,
+  sep : StringView,
   timeout_ms~ : Int32 = 10000,
-) -> Unit {
-  let reader = self.pty.reader()
-  @async.with_timeout(timeout_ms, () => {
-    for ;; {
-      let bytes = self.buf.to_bytes()
-      if bytes[self.cursor:].find(needle) is Some(index) {
-        self.cursor += index + needle.length()
-        return
-      }
-      let tmp = FixedArray::make(1024, b'\x00')
-      guard reader.read(tmp) is n && n > 0 else {
-        fail("pty closed before matching expected bytes")
-      }
-      self.buf.write_bytesview(tmp.unsafe_reinterpret_as_bytes()[:n])
-    }
-  })
+) -> String {
+  let reader = pty.reader()
+  match @async.with_timeout(timeout_ms, () => reader.read_until(sep)) {
+    Some(text) => text
+    None => fail("pty closed before matching \{sep}")
+  }
 }
 
 ///|
@@ -189,30 +172,28 @@ async fn run_query_test(
     no_wait=true,
   )
   defer pty.close()
-  let stream : PtyStream = { pty, buf: Buffer(), cursor: 0, }
-  stream.wait_bytes(b"\x1b[6n", timeout_ms=start_timeout_ms)
+  ignore(read_until_or_fail(pty, "\u{1B}[6n", timeout_ms=start_timeout_ms))
   pty.write(b"a\x1b[7;9R")
-  stream.wait_bytes(b"\x1b]10;?\x1b\\")
+  let cpr = read_until_or_fail(pty, "\u{1B}]10;?\u{1B}\\")
   pty.write(b"\x1b[I\x1b]10;rgb:ff/00/80\x07")
-  stream.wait_bytes(b"\x1b]11;?\x1b\\")
+  ignore(read_until_or_fail(pty, "\u{1B}]11;?\u{1B}\\"))
   pty.write(b"\x1b]11;rgb:0000/ffff/0000\x1b\\")
-  stream.wait_bytes(b"\x1b]12;?\x1b\\")
+  ignore(read_until_or_fail(pty, "\u{1B}]12;?\u{1B}\\"))
   pty.write(b"\x1b]12;rgb:0/0/f\x07")
-  stream.wait_bytes(b"\x1b[?u\x1b[c")
+  let colors = read_until_or_fail(pty, "\u{1B}[?u\u{1B}[c")
   pty.write(b"b\x1b[?1u")
-  stream.wait_bytes(b"\x1b[?u\x1b[c")
+  let kitty_yes = read_until_or_fail(pty, "\u{1B}[?u\u{1B}[c")
   pty.write(b"\x1b[?1;2c")
-  stream.wait_bytes(b"kitty-no: false")
-  let output = @utf8.decode(stream.buf.to_bytes())
-  assert_true(output.contains("cpr: row=7 col=9"))
-  assert_true(output.contains("after-cpr: char=a"))
+  let kitty_no = read_until_or_fail(pty, "\n")
+  assert_true(cpr.contains("cpr: row=7 col=9"))
+  assert_true(cpr.contains("after-cpr: char=a"))
   assert_true(
-    output.contains("colors: fg=65535,0,32896 bg=0,65535,0 cursor=0,0,65535"),
+    colors.contains("colors: fg=65535,0,32896 bg=0,65535,0 cursor=0,0,65535"),
   )
-  assert_true(output.contains("after-colors: focus-in"))
-  assert_true(output.contains("kitty-yes: true"))
-  assert_true(output.contains("after-kitty: char=b"))
-  assert_true(output.contains("kitty-no: false"))
+  assert_true(colors.contains("after-colors: focus-in"))
+  assert_true(kitty_yes.contains("kitty-yes: true"))
+  assert_true(kitty_yes.contains("after-kitty: char=b"))
+  assert_true(kitty_no.contains("kitty-no: false"))
   debug_inspect(pty.wait(), content="0")
 }
 
