@@ -96,9 +96,10 @@
   - `moon info`
 - Review any generated `.mbti` diff after `moon info`. Treat `.mbti` changes as
   public API changes, not formatting churn.
-- If CI fails in `Check the pinned toolchain`, the installer did not provide the
-  build named by `.moonbit-version`. Fix the pin or wait for the CDN instead of
-  reverting the workflow to `latest`.
+- `Install MoonBit` installs the pinned build and then asserts the `moonc` it
+  produced. A CI failure that names `.moonbit-version` means the installer did
+  not provide that build; fix the pin or wait for the CDN instead of reverting
+  the workflow to `latest`.
 - For demo-only changes under `examples/*`, run `moon check <examples-path>`
   when that command is available and record manual terminal validation if
   behavior depends on a real tty.

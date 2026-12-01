@@ -41,15 +41,9 @@ jobs:
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$version"
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
           echo "MOON_HOME=$HOME/.moon" >> "$GITHUB_ENV"
-
-      - name: Check the pinned toolchain
-        shell: bash
-        run: |
-          expected="$(tr -d '[:space:]' < .moonbit-version)"
-          actual="$(moonc -v | awk '{print $1}')"
-          actual="${actual#v}"
-          if [ "$actual" != "$expected" ]; then
-            echo "installed moonc is '$actual' but .moonbit-version pins '$expected'" >&2
+          installed="$("$HOME/.moon/bin/moonc" -v | awk '{print $1}')"
+          if [ "${installed#v}" != "$version" ]; then
+            echo "installed moonc is '$installed' but .moonbit-version pins '$version'" >&2
             exit 1
           fi
 

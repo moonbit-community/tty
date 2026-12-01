@@ -33,9 +33,18 @@ done
   The file therefore stores the bare `moonc` version, no leading `v`.
 - `moonbit-version` was rejected as a name in favor of `.moonbit-version`.
 - The workflow keeps separate `.. != 'Windows'` (bash) and `.. == 'Windows'`
-  (pwsh) install and check steps instead of relying on Git Bash in
-  `windows-latest`. This matches the existing workflow style; the cost is two
-  copies of the check.
+  (pwsh) `Install MoonBit` steps instead of relying on Git Bash in
+  `windows-latest`. This matches the existing workflow style.
+- The version assertion lives inside `Install MoonBit`, not in a second step.
+  A separate step is easy to omit when a workflow is copied, and then the pin
+  silently stops being checked. The assertion therefore calls the installer's
+  `moonc` by absolute path (`$HOME/.moon/bin/moonc`,
+  `$env:USERPROFILE\.moon\bin\moonc.exe`), since `GITHUB_PATH` only affects
+  later steps.
+- The assertion exists because the installers fail loudly on an unavailable
+  build but not on a pin that is empty, blank, or an alias such as `latest`: an
+  empty `.moonbit-version` makes `version=${ARGUMENTS[0]:-latest}` fall back to
+  `latest` with exit status 0.
 - Pinning is deliberately landed before the sidecar verification rework so that
   "the embedded sidecars are current" can be checked against a fixed compiler.
   The check itself is planned separately; it will compare inflated executables,
@@ -76,16 +85,15 @@ None. No MoonBit source, package manifest, or `.mbti` file changes.
 - The file holds one line, the bare `moonc` version, LF-terminated, no `v`, no
   comments. The installers take it as the first positional argument (Unix) or
   from `MOONBIT_INSTALL_VERSION` (Windows).
-- `Check the pinned toolchain` runs after install and before any build step, so
-  a mismatch is reported as a toolchain problem rather than as a compile
-  failure.
+- `Install MoonBit` ends by comparing the `moonc` it installed with the file, so
+  a mismatch is reported as a toolchain problem before any build step runs.
 
 ## Acceptance criteria
 
 - `grep -rn 'install/unix.sh | bash' .github/workflows` finds no unpinned
   install.
-- A job whose installer produced a different `moonc` fails on
-  `Check the pinned toolchain`.
+- A job whose installer produced a different `moonc` fails in
+  `Install MoonBit`, naming `.moonbit-version`.
 - The published package does not contain `.moonbit-version`.
 - The pinned build reproduces the committed `sidecars.generated.mbt` content for
   the deterministic targets, so the pin does not invalidate the current table.
@@ -109,10 +117,10 @@ None. No MoonBit source, package manifest, or `.mbti` file changes.
 - `git diff --check`.
 - `moon fmt --check`, `moon check --deny-warn` and `moon info`: unchanged, since
   no MoonBit source changed. `.mbti` was not regenerated and must not change.
-- The `windows-latest` job, which runs `Install MoonBit` and
-  `Check the pinned toolchain` under pwsh, was not executed locally: this was
-  verified against the `powershell.ps1` source only. The first CI run on a
-  Windows runner is the real validation.
+- The `windows-latest` job runs `Install MoonBit`, including the assertion,
+  under pwsh. It was not executed locally before the PR: this was verified
+  against the `powershell.ps1` source only, and then by the first CI run, which
+  passed on `windows-latest`.
 
 ## Public API audit
 
@@ -123,18 +131,21 @@ imported by any package and is excluded from the published package.
 
 - `.moonbit-version` holds `1.0.0-rc1+3c0520448`, the version the local
   toolchain already reported, so the pin does not move the compiler.
-- All four workflows now pass the pin to the installer and assert it after
-  install.
+- All four workflows now pass the pin to the installer and assert the
+  installed `moonc` there.
+- The assertion was first committed as a separate `Check the pinned toolchain`
+  step and then folded into `Install MoonBit` so that a copied workflow cannot
+  pick up the install without the assertion.
 - `.moonignore` drops `/.moonbit-version` from the published package, matching
   the rule that the zip ships sources, generated interfaces and `README.md`.
 - `AGENTS.md` records the identifier format, why the `moon` date-version cannot
   be used, and how to bump the pin.
 - Local validation: the four workflows parse as YAML; the pinned download URLs
   return `206`; the pinned installer produces `moonc v1.0.0-rc1+3c0520448`; the
-  bash check step passes on that install and fails on a wrong pin;
+  bash assertion passes on that install and fails on a wrong pin;
   `moon package --list` is unchanged apart from not listing `.moonbit-version`;
-  `moon fmt --check` and `git diff --check` pass. The Windows pwsh steps and the
-  installer's Windows download path remain unvalidated locally.
+  `moon fmt --check` and `git diff --check` pass. CI then passed on
+  `ubuntu-latest`, `windows-latest`, `linux-arm64` and the sidecar build job.
 
 ## Open questions
 
