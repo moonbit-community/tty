@@ -43,12 +43,13 @@ pub async fn open() -> Sidecar {
     )
   }
   let key = platform_key()
-  guard embedded_sidecars.get(key) is Some(executable) else {
+  guard embedded_sidecars.get(key) is Some(compressed) else {
     raise @os_error.OSError(
       @os_error.errno_ENOTSUP,
       context="@tty.Tty::open(): no embedded tty sidecar for \{key}, set \{SIDECAR_ENV}",
     )
   }
+  let executable = @flate.inflate_exact(compressed[:])
   let dir = @async/fs.tmpdir(prefix="tty-sidecar")
   // A `spawn` that fails after starting the process has already removed
   // the directory while reaping it; a second removal must not replace the
