@@ -1,6 +1,6 @@
 name = "moonbit-community/tty"
 
-version = "0.6.2"
+version = "0.7.0"
 
 import {
   "moonbitlang/async@0.22.7",
