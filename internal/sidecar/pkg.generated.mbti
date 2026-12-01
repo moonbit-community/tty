@@ -17,16 +17,18 @@ pub async fn spawn(String, env? : Map[String, String], temp_dir? : String?) -> S
 
 // Errors
 #derive(@debug.Debug)
-pub suberror ProtocolError {
-  ProtocolError(String)
-}
-
-#derive(@debug.Debug)
 pub suberror Resized
 
 #derive(@debug.Debug)
 pub suberror SidecarError {
-  SidecarError(String)
+  RemoteError(String)
+  UnsupportedVersion(Int32)
+  MissingHello
+  ConnectionBroken
+  UnexpectedEof
+  MalformedFrame(tag~ : UInt32)
+  UnknownTag(UInt32)
+  FrameTooLarge(UInt32)
 }
 
 // Types and methods
