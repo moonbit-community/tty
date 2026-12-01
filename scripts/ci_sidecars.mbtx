@@ -1,23 +1,27 @@
-///|
+----
 import {
   "moonbitlang/async",
   "moonbitlang/async/fs",
+  "moonbitlang/async/process",
   "moonbitlang/core/cmp",
   "moonbitlang/core/env",
 }
+----
 
 ///|
-/// Regenerate `internal/sidecar/sidecars.generated.mbt` from the sidecar
-/// executables that the `sidecars` GitHub workflow built. Run from the
-/// repository root:
+/// Build and embed the tty sidecar executables into
+/// `internal/sidecar/sidecars.generated.mbt`. Run from the repository root:
 ///
-///   moon run --target native scripts/ci_sidecars.mbtx -- [DIR]
+///   moon run --target native scripts/ci_sidecars.mbtx
 ///
-/// DIR defaults to `dist` and holds one `sidecar-<os>-<arch>` directory per
-/// platform, each with the executable inside, which is how
-/// `actions/download-artifact` lays artifacts out. `--reset` writes an empty
-/// table instead.
+/// By default (or with `--build`), cross-compiles `sidecar/sidecar.c` for every
+/// supported `<os>-<arch>` target using `zig cc`. `--from-dir DIR` embeds
+/// pre-built executables laid out as `DIR/sidecar-<os>-<arch>/<executable>`.
+/// `--reset` writes an empty table instead.
 const OUTPUT : String = "internal/sidecar/sidecars.generated.mbt"
+
+///|
+const SOURCE : String = "sidecar/sidecar.c"
 
 ///|
 const ARTIFACT_PREFIX : String = "sidecar-"
@@ -28,13 +32,34 @@ const ARTIFACT_PREFIX : String = "sidecar-"
 const BYTES_PER_LINE : Int = 128
 
 ///|
+priv struct Target {
+  key : String
+  zig_target : String
+  exe_suffix : String
+}
+
+///|
+/// Supported embedded sidecar targets in deterministic sorted key order.
+let targets : Array[Target] = [
+  { key: "linux-arm64", zig_target: "aarch64-linux-gnu.2.17", exe_suffix: "" },
+  { key: "linux-x86_64", zig_target: "x86_64-linux-gnu.2.17", exe_suffix: "" },
+  { key: "macos-arm64", zig_target: "aarch64-macos.11.0", exe_suffix: "" },
+  { key: "macos-x86_64", zig_target: "x86_64-macos.11.0", exe_suffix: "" },
+  {
+    key: "windows-x86_64",
+    zig_target: "x86_64-windows-gnu",
+    exe_suffix: ".exe",
+  },
+]
+
+///|
 async fn main {
   let entries : Array[(String, Bytes)] = []
   match @env.args()[1:] {
     ["--reset"] => ()
-    [] => collect(entries, "dist")
-    [dir] => collect(entries, dir)
-    _ => fail("usage: ci_sidecars.mbtx [DIR | --reset]")
+    [] | ["--build"] => build_with_zig(entries)
+    ["--from-dir", dir] => collect(entries, dir)
+    _ => fail("usage: ci_sidecars.mbtx [--build | --from-dir DIR | --reset]")
   }
   let header =
     #|///|
@@ -63,6 +88,35 @@ async fn main {
 }
 
 ///|
+/// Cross-compile `SOURCE` for every target in `targets` using `zig cc`.
+async fn build_with_zig(entries : Array[(String, Bytes)]) -> Unit {
+  let tmp_dir = @fs.tmpdir(prefix="tty-sidecars-build")
+  defer @async.protect_from_cancel(() => {
+    @fs.rmdir(tmp_dir, recursive=true) catch {
+      _ => ()
+    }
+  })
+  for target in targets {
+    let out_path = "\{tmp_dir}/sidecar-\{target.key}\{target.exe_suffix}"
+    let (exit, output) = @process.collect_output_merged("zig", [
+      "cc",
+      "-target",
+      target.zig_target,
+      "-Os",
+      "-s",
+      "-Wall",
+      "-o",
+      out_path,
+      SOURCE,
+    ])
+    guard exit == 0 else {
+      fail("zig cc failed for \{target.key} (\{target.zig_target}): \{output.text()}")
+    }
+    entries.push((target.key, @fs.read_file(out_path).binary()))
+  }
+}
+
+///|
 /// Every `sidecar-<key>/<executable>` under `dir`, in a fixed order so the
 /// generated file is the same whatever order the artifacts arrived in.
 async fn collect(entries : Array[(String, Bytes)], dir : String) -> Unit {
@@ -76,7 +130,9 @@ async fn collect(entries : Array[(String, Bytes)], dir : String) -> Unit {
     }
     entries.push((key, @fs.read_file("\{dir}/\{name}/\{file}").binary()))
   }
-  guard !entries.is_empty() else { fail("no \{ARTIFACT_PREFIX}* directories in \{dir}") }
+  guard !entries.is_empty() else {
+    fail("no \{ARTIFACT_PREFIX}* directories in \{dir}")
+  }
 }
 
 ///|
