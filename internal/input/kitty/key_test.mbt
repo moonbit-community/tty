@@ -2,15 +2,15 @@
 test "parse key event kinds" {
   @debug.assert_eq(
     @kitty.parse_key([[Some(97)]]),
-    Some(@public_input.KeyEvent::new(Char('a'), text="a")),
+    Some(KeyEvent(Char('a'), text="a")),
   )
   @debug.assert_eq(
     @kitty.parse_key([[Some(97)], [Some(1), Some(2)]]),
-    Some(@public_input.KeyEvent::new(Char('a'), kind=Repeat, text="a")),
+    Some(KeyEvent(Char('a'), kind=Repeat, text="a")),
   )
   @debug.assert_eq(
     @kitty.parse_key([[Some(97)], [Some(1), Some(3)]]),
-    Some(@public_input.KeyEvent::new(Char('a'), kind=Release, text="a")),
+    Some(KeyEvent(Char('a'), kind=Release, text="a")),
   )
 }
 
@@ -18,39 +18,29 @@ test "parse key event kinds" {
 test "parse modifiers alternate keys and associated text" {
   @debug.assert_eq(
     @kitty.parse_key([[Some(105)], [Some(5)]]),
-    Some(
-      @public_input.KeyEvent::new(
-        Char('i'),
-        modifiers=@public_input.KeyModifiers::new(ctrl=true),
-      ),
-    ),
+    Some(KeyEvent(Char('i'), modifiers=KeyModifiers(ctrl=true))),
   )
   @debug.assert_eq(
     @kitty.parse_key([[Some(61), Some(43)], [Some(6)]]),
     Some(
-      @public_input.KeyEvent::new(
+      KeyEvent(
         Char('='),
-        modifiers=@public_input.KeyModifiers::new(shift=true, ctrl=true),
+        modifiers=KeyModifiers(shift=true, ctrl=true),
         shifted_code=Char('+'),
       ),
     ),
   )
   @debug.assert_eq(
     @kitty.parse_key([[Some(51)], [Some(2)]]),
-    Some(
-      @public_input.KeyEvent::new(
-        Char('3'),
-        modifiers=@public_input.KeyModifiers::new(shift=true),
-      ),
-    ),
+    Some(KeyEvent(Char('3'), modifiers=KeyModifiers(shift=true))),
   )
   @debug.assert_eq(
     @kitty.parse_key([[Some(0)], [None], [Some(229)]]),
-    Some(@public_input.KeyEvent::new(Text, text="å")),
+    Some(KeyEvent(Text, text="å")),
   )
   @debug.assert_eq(
     @kitty.parse_key([[Some(0)], [None], [Some(101), Some(769)]]),
-    Some(@public_input.KeyEvent::new(Text, text="e\u{0301}")),
+    Some(KeyEvent(Text, text="e\u{0301}")),
   )
 }
 
@@ -58,36 +48,21 @@ test "parse modifiers alternate keys and associated text" {
 test "parse functional keys and extension event kinds" {
   @debug.assert_eq(
     @kitty.parse_key([[Some(57400)]]),
-    Some(
-      @public_input.KeyEvent::new(
-        Keypad1,
-        state=@public_input.KeyEventState::new(keypad=true),
-        text="1",
-      ),
-    ),
+    Some(KeyEvent(Keypad1, state=KeyEventState(keypad=true), text="1")),
   )
   @debug.assert_eq(
     @kitty.parse_key([[Some(57444)]]),
-    Some(
-      @public_input.KeyEvent::new(
-        Modifier(LeftSuper),
-        modifiers=@public_input.KeyModifiers::new(super_=true),
-      ),
-    ),
+    Some(KeyEvent(Modifier(LeftSuper), modifiers=KeyModifiers(super_=true))),
   )
   @debug.assert_eq(
     @kitty.parse_key([[Some(57442)], [Some(1), Some(3)]]),
-    Some(@public_input.KeyEvent::new(Modifier(LeftControl), kind=Release)),
+    Some(KeyEvent(Modifier(LeftControl), kind=Release)),
   )
   match @kitty.parse_modifier_report([Some(5), Some(2)]) {
     Some(report) =>
       @debug.assert_eq(
         report.key_event(Up),
-        @public_input.KeyEvent::new(
-          Up,
-          modifiers=@public_input.KeyModifiers::new(ctrl=true),
-          kind=Repeat,
-        ),
+        KeyEvent(Up, modifiers=KeyModifiers(ctrl=true), kind=Repeat),
       )
     None => fail("expected kitty modifier report")
   }

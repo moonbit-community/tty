@@ -12,9 +12,3 @@ pub fn Tty::window_size(self : Self) -> WindowSize raise @os_error.OSError {
   let (rows, cols) = backend_size(self.backend)
   { rows, cols, }
 }
-
-///|
-pub extend WindowSize with Eq::{equal, not_equal}
-
-///|
-pub extend WindowSize with @debug.Debug::{to_repr}

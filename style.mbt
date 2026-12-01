@@ -119,11 +119,14 @@ const KeyboardReportAssociatedText : Int32 = 16
 ///|
 /// Kitty keyboard protocol progressive enhancement flags.
 #derive(Eq, Debug)
-struct KeyboardEnhancementFlags(Int32)
+struct KeyboardEnhancementFlags {
+  bits : Int32
+}
 
 ///|
 /// Construct kitty keyboard protocol progressive enhancement flags.
-pub fn KeyboardEnhancementFlags::new(
+#alias(new, deprecated="Use KeyboardEnhancementFlags::KeyboardEnhancementFlags instead")
+pub fn KeyboardEnhancementFlags::KeyboardEnhancementFlags(
   disambiguate_escape_codes~ : Bool = false,
   report_event_types~ : Bool = false,
   report_alternate_keys~ : Bool = false,
@@ -146,19 +149,19 @@ pub fn KeyboardEnhancementFlags::new(
   if report_associated_text {
     bits = bits | KeyboardReportAssociatedText
   }
-  KeyboardEnhancementFlags(bits)
+  { bits, }
 }
 
 ///|
 /// Enhancement flags for unambiguous key reports.
 pub fn KeyboardEnhancementFlags::disambiguate() -> KeyboardEnhancementFlags {
-  KeyboardEnhancementFlags::new(disambiguate_escape_codes=true)
+  KeyboardEnhancementFlags(disambiguate_escape_codes=true)
 }
 
 ///|
 /// Enhancement flags for full kitty keyboard protocol reports.
 pub fn KeyboardEnhancementFlags::full() -> KeyboardEnhancementFlags {
-  KeyboardEnhancementFlags::new(
+  KeyboardEnhancementFlags(
     disambiguate_escape_codes=true,
     report_event_types=true,
     report_alternate_keys=true,
@@ -170,7 +173,7 @@ pub fn KeyboardEnhancementFlags::full() -> KeyboardEnhancementFlags {
 ///|
 /// Return the raw kitty protocol bitset.
 pub fn KeyboardEnhancementFlags::bits(self : KeyboardEnhancementFlags) -> Int32 {
-  self.0
+  self.bits
 }
 
 ///|
@@ -178,7 +181,7 @@ pub fn KeyboardEnhancementFlags::bits(self : KeyboardEnhancementFlags) -> Int32 
 pub fn KeyboardEnhancementFlags::disambiguate_escape_codes(
   self : KeyboardEnhancementFlags,
 ) -> Bool {
-  (self.0 & KeyboardDisambiguateEscapeCodes) != 0
+  (self.bits & KeyboardDisambiguateEscapeCodes) != 0
 }
 
 ///|
@@ -186,7 +189,7 @@ pub fn KeyboardEnhancementFlags::disambiguate_escape_codes(
 pub fn KeyboardEnhancementFlags::report_event_types(
   self : KeyboardEnhancementFlags,
 ) -> Bool {
-  (self.0 & KeyboardReportEventTypes) != 0
+  (self.bits & KeyboardReportEventTypes) != 0
 }
 
 ///|
@@ -194,7 +197,7 @@ pub fn KeyboardEnhancementFlags::report_event_types(
 pub fn KeyboardEnhancementFlags::report_alternate_keys(
   self : KeyboardEnhancementFlags,
 ) -> Bool {
-  (self.0 & KeyboardReportAlternateKeys) != 0
+  (self.bits & KeyboardReportAlternateKeys) != 0
 }
 
 ///|
@@ -202,7 +205,7 @@ pub fn KeyboardEnhancementFlags::report_alternate_keys(
 pub fn KeyboardEnhancementFlags::report_all_keys_as_escape_codes(
   self : KeyboardEnhancementFlags,
 ) -> Bool {
-  (self.0 & KeyboardReportAllKeysAsEscapeCodes) != 0
+  (self.bits & KeyboardReportAllKeysAsEscapeCodes) != 0
 }
 
 ///|
@@ -210,7 +213,7 @@ pub fn KeyboardEnhancementFlags::report_all_keys_as_escape_codes(
 pub fn KeyboardEnhancementFlags::report_associated_text(
   self : KeyboardEnhancementFlags,
 ) -> Bool {
-  (self.0 & KeyboardReportAssociatedText) != 0
+  (self.bits & KeyboardReportAssociatedText) != 0
 }
 
 ///|
@@ -474,15 +477,3 @@ pub async fn Tty::reset_reverse(self : Self) -> Unit {
 pub async fn Tty::reset_style(self : Self) -> Unit {
   self.write(@vt.reset_style)
 }
-
-///|
-pub extend KeyboardEnhancementFlags with Eq::{equal, not_equal}
-
-///|
-pub extend KeyboardEnhancementFlags with @debug.Debug::{to_repr}
-
-///|
-pub extend MouseTrackingMode with Eq::{equal, not_equal}
-
-///|
-pub extend MouseTrackingMode with @debug.Debug::{to_repr}

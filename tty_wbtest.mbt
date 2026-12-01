@@ -57,7 +57,7 @@ test "encode commands writes batch sequences" {
       ResetReverse,
       ResetStyle,
       PushKeyboardEnhancementFlags(
-        KeyboardEnhancementFlags::new(
+        KeyboardEnhancementFlags(
           disambiguate_escape_codes=true,
           report_event_types=true,
         ),

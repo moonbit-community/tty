@@ -14,90 +14,44 @@ test "describe bytes" {
 
 ///|
 test "describe modifiers" {
-  inspect(describe_modifiers(@tty/input.KeyModifiers::new()), content="")
+  inspect(describe_modifiers(KeyModifiers()), content="")
   inspect(
-    describe_modifiers(
-      @tty/input.KeyModifiers::new(shift=true, alt=true, ctrl=true, meta=true),
-    ),
+    describe_modifiers(KeyModifiers(shift=true, alt=true, ctrl=true, meta=true)),
     content="Ctrl+Alt+Shift+Meta+",
   )
 }
 
 ///|
 test "describe key names" {
+  inspect(describe_key(KeyEvent(Char('x'))), content="event: Key x")
+  inspect(describe_key(KeyEvent(Text)), content="event: Key Text")
+  inspect(describe_key(KeyEvent(Enter)), content="event: Key Enter")
+  inspect(describe_key(KeyEvent(Tab)), content="event: Key Tab")
+  inspect(describe_key(KeyEvent(Backspace)), content="event: Key Backspace")
+  inspect(describe_key(KeyEvent(Delete)), content="event: Key Delete")
+  inspect(describe_key(KeyEvent(Escape)), content="event: Key Escape")
+  inspect(describe_key(KeyEvent(Up)), content="event: Key Up")
+  inspect(describe_key(KeyEvent(Down)), content="event: Key Down")
+  inspect(describe_key(KeyEvent(Left)), content="event: Key Left")
+  inspect(describe_key(KeyEvent(Right)), content="event: Key Right")
+  inspect(describe_key(KeyEvent(Home)), content="event: Key Home")
+  inspect(describe_key(KeyEvent(End)), content="event: Key End")
+  inspect(describe_key(KeyEvent(PageUp)), content="event: Key PageUp")
+  inspect(describe_key(KeyEvent(PageDown)), content="event: Key PageDown")
+  inspect(describe_key(KeyEvent(Insert)), content="event: Key Insert")
+  inspect(describe_key(KeyEvent(F1)), content="event: Key F1")
+  inspect(describe_key(KeyEvent(F2)), content="event: Key F2")
+  inspect(describe_key(KeyEvent(F3)), content="event: Key F3")
+  inspect(describe_key(KeyEvent(F4)), content="event: Key F4")
+  inspect(describe_key(KeyEvent(F5)), content="event: Key F5")
+  inspect(describe_key(KeyEvent(F6)), content="event: Key F6")
+  inspect(describe_key(KeyEvent(F7)), content="event: Key F7")
+  inspect(describe_key(KeyEvent(F8)), content="event: Key F8")
+  inspect(describe_key(KeyEvent(F9)), content="event: Key F9")
+  inspect(describe_key(KeyEvent(F10)), content="event: Key F10")
+  inspect(describe_key(KeyEvent(F11)), content="event: Key F11")
   inspect(
-    describe_key(@tty/input.KeyEvent::new(Char('x'))),
-    content="event: Key x",
-  )
-  inspect(
-    describe_key(@tty/input.KeyEvent::new(Text)),
-    content="event: Key Text",
-  )
-  inspect(
-    describe_key(@tty/input.KeyEvent::new(Enter)),
-    content="event: Key Enter",
-  )
-  inspect(describe_key(@tty/input.KeyEvent::new(Tab)), content="event: Key Tab")
-  inspect(
-    describe_key(@tty/input.KeyEvent::new(Backspace)),
-    content="event: Key Backspace",
-  )
-  inspect(
-    describe_key(@tty/input.KeyEvent::new(Delete)),
-    content="event: Key Delete",
-  )
-  inspect(
-    describe_key(@tty/input.KeyEvent::new(Escape)),
-    content="event: Key Escape",
-  )
-  inspect(describe_key(@tty/input.KeyEvent::new(Up)), content="event: Key Up")
-  inspect(
-    describe_key(@tty/input.KeyEvent::new(Down)),
-    content="event: Key Down",
-  )
-  inspect(
-    describe_key(@tty/input.KeyEvent::new(Left)),
-    content="event: Key Left",
-  )
-  inspect(
-    describe_key(@tty/input.KeyEvent::new(Right)),
-    content="event: Key Right",
-  )
-  inspect(
-    describe_key(@tty/input.KeyEvent::new(Home)),
-    content="event: Key Home",
-  )
-  inspect(describe_key(@tty/input.KeyEvent::new(End)), content="event: Key End")
-  inspect(
-    describe_key(@tty/input.KeyEvent::new(PageUp)),
-    content="event: Key PageUp",
-  )
-  inspect(
-    describe_key(@tty/input.KeyEvent::new(PageDown)),
-    content="event: Key PageDown",
-  )
-  inspect(
-    describe_key(@tty/input.KeyEvent::new(Insert)),
-    content="event: Key Insert",
-  )
-  inspect(describe_key(@tty/input.KeyEvent::new(F1)), content="event: Key F1")
-  inspect(describe_key(@tty/input.KeyEvent::new(F2)), content="event: Key F2")
-  inspect(describe_key(@tty/input.KeyEvent::new(F3)), content="event: Key F3")
-  inspect(describe_key(@tty/input.KeyEvent::new(F4)), content="event: Key F4")
-  inspect(describe_key(@tty/input.KeyEvent::new(F5)), content="event: Key F5")
-  inspect(describe_key(@tty/input.KeyEvent::new(F6)), content="event: Key F6")
-  inspect(describe_key(@tty/input.KeyEvent::new(F7)), content="event: Key F7")
-  inspect(describe_key(@tty/input.KeyEvent::new(F8)), content="event: Key F8")
-  inspect(describe_key(@tty/input.KeyEvent::new(F9)), content="event: Key F9")
-  inspect(describe_key(@tty/input.KeyEvent::new(F10)), content="event: Key F10")
-  inspect(describe_key(@tty/input.KeyEvent::new(F11)), content="event: Key F11")
-  inspect(
-    describe_key(
-      @tty/input.KeyEvent::new(
-        F12,
-        modifiers=@tty/input.KeyModifiers::new(ctrl=true),
-      ),
-    ),
+    describe_key(KeyEvent(F12, modifiers=KeyModifiers(ctrl=true))),
     content="event: Key Ctrl+F12",
   )
 }
@@ -129,12 +83,7 @@ test "describe mouse events" {
   inspect(describe_mouse_kind(Scroll(Down)), content="Scroll Down")
   inspect(
     describe_mouse(
-      @tty/input.MouseEvent::new(
-        Press(Left),
-        10,
-        20,
-        modifiers=@tty/input.KeyModifiers::new(shift=true),
-      ),
+      MouseEvent(Press(Left), 10, 20, modifiers=KeyModifiers(shift=true)),
     ),
     content="event: Mouse Shift+Press Left row=10 col=20",
   )
@@ -143,7 +92,7 @@ test "describe mouse events" {
 ///|
 test "describe terminal events" {
   inspect(
-    describe_event(Input(Key(@tty/input.KeyEvent::new(Char('x'))))),
+    describe_event(Input(Key(KeyEvent(Char('x'))))),
     content="event: Key x",
   )
   inspect(describe_event(Input(FocusIn)), content="event: FocusIn")

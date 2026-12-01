@@ -1,6 +1,5 @@
 import {
   "moonbitlang/async",
-  "moonbitlang/core/debug",
   "moonbitlang/core/encoding/utf8",
   "moonbit-community/tty/input" @public_input,
   "moonbit-community/tty/internal/input/csi",
@@ -10,4 +9,9 @@ import {
 
 import {
   "moonbitlang/async/io",
+  "moonbitlang/core/debug",
 } for "test"
+
+import {
+  "moonbitlang/core/debug",
+} for "wbtest"

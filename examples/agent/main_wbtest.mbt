@@ -151,15 +151,10 @@ test "format shell result includes command and exit code" {
 
 ///|
 test "text from key ignores modified control keys" {
-  let text = text_from_key(@tty/input.KeyEvent::new(Char('x'), text="x"))
+  let text = text_from_key(KeyEvent(Char('x'), text="x"))
   assert_true(text == Some("x"))
   assert_true(
-    text_from_key(
-      @tty/input.KeyEvent::new(
-        Char('c'),
-        modifiers=@tty/input.KeyModifiers::new(ctrl=true),
-      ),
-    ) ==
+    text_from_key(KeyEvent(Char('c'), modifiers=KeyModifiers(ctrl=true))) ==
     None,
   )
 }
@@ -167,14 +162,9 @@ test "text from key ignores modified control keys" {
 ///|
 test "ctrl j is newline key" {
   assert_true(
-    is_newline_key(
-      @tty/input.KeyEvent::new(
-        Char('j'),
-        modifiers=@tty/input.KeyModifiers::new(ctrl=true),
-      ),
-    ),
+    is_newline_key(KeyEvent(Char('j'), modifiers=KeyModifiers(ctrl=true))),
   )
-  assert_false(is_newline_key(@tty/input.KeyEvent::new(Enter)))
+  assert_false(is_newline_key(KeyEvent(Enter)))
 }
 
 ///|

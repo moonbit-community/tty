@@ -19,9 +19,6 @@ pub(all) enum InputEvent {
   FocusOut
   Unknown(Bytes)
 }
-pub fn InputEvent::equal(Self, Self) -> Bool
-pub fn InputEvent::not_equal(Self, Self) -> Bool
-pub fn InputEvent::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum KeyCode {
@@ -104,9 +101,6 @@ pub(all) enum KeyCode {
   Media(MediaKeyCode)
   Modifier(ModifierKeyCode)
 }
-pub fn KeyCode::equal(Self, Self) -> Bool
-pub fn KeyCode::not_equal(Self, Self) -> Bool
-pub fn KeyCode::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub struct KeyEvent {
@@ -118,10 +112,8 @@ pub struct KeyEvent {
   shifted_code : KeyCode?
   base_code : KeyCode?
 }
-pub fn KeyEvent::equal(Self, Self) -> Bool
-pub fn KeyEvent::new(KeyCode, modifiers? : KeyModifiers, text? : String, kind? : KeyEventKind, state? : KeyEventState, shifted_code? : KeyCode, base_code? : KeyCode) -> Self
-pub fn KeyEvent::not_equal(Self, Self) -> Bool
-pub fn KeyEvent::to_repr(Self) -> @debug.Repr
+#alias(new, deprecated)
+pub fn KeyEvent::KeyEvent(KeyCode, modifiers? : KeyModifiers, text? : String, kind? : KeyEventKind, state? : KeyEventState, shifted_code? : KeyCode, base_code? : KeyCode) -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) enum KeyEventKind {
@@ -129,32 +121,25 @@ pub(all) enum KeyEventKind {
   Repeat
   Release
 }
-pub fn KeyEventKind::equal(Self, Self) -> Bool
-pub fn KeyEventKind::not_equal(Self, Self) -> Bool
-pub fn KeyEventKind::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 type KeyEventState
+#alias(new, deprecated)
+pub fn KeyEventState::KeyEventState(keypad? : Bool, caps_lock? : Bool, num_lock? : Bool) -> Self
 pub fn KeyEventState::caps_lock(Self) -> Bool
-pub fn KeyEventState::equal(Self, Self) -> Bool
 pub fn KeyEventState::keypad(Self) -> Bool
-pub fn KeyEventState::new(keypad? : Bool, caps_lock? : Bool, num_lock? : Bool) -> Self
-pub fn KeyEventState::not_equal(Self, Self) -> Bool
 pub fn KeyEventState::num_lock(Self) -> Bool
-pub fn KeyEventState::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 type KeyModifiers
+#alias(new, deprecated)
+pub fn KeyModifiers::KeyModifiers(shift? : Bool, alt? : Bool, ctrl? : Bool, meta? : Bool, super_? : Bool, hyper? : Bool) -> Self
 pub fn KeyModifiers::alt(Self) -> Bool
 pub fn KeyModifiers::ctrl(Self) -> Bool
-pub fn KeyModifiers::equal(Self, Self) -> Bool
 pub fn KeyModifiers::hyper(Self) -> Bool
 pub fn KeyModifiers::meta(Self) -> Bool
-pub fn KeyModifiers::new(shift? : Bool, alt? : Bool, ctrl? : Bool, meta? : Bool, super_? : Bool, hyper? : Bool) -> Self
-pub fn KeyModifiers::not_equal(Self, Self) -> Bool
 pub fn KeyModifiers::shift(Self) -> Bool
 pub fn KeyModifiers::super_(Self) -> Bool
-pub fn KeyModifiers::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum MediaKeyCode {
@@ -172,9 +157,6 @@ pub(all) enum MediaKeyCode {
   RaiseVolume
   MuteVolume
 }
-pub fn MediaKeyCode::equal(Self, Self) -> Bool
-pub fn MediaKeyCode::not_equal(Self, Self) -> Bool
-pub fn MediaKeyCode::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ModifierKeyCode {
@@ -193,9 +175,6 @@ pub(all) enum ModifierKeyCode {
   IsoLevel3Shift
   IsoLevel5Shift
 }
-pub fn ModifierKeyCode::equal(Self, Self) -> Bool
-pub fn ModifierKeyCode::not_equal(Self, Self) -> Bool
-pub fn ModifierKeyCode::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum MouseButton {
@@ -203,9 +182,6 @@ pub(all) enum MouseButton {
   Middle
   Right
 }
-pub fn MouseButton::equal(Self, Self) -> Bool
-pub fn MouseButton::not_equal(Self, Self) -> Bool
-pub fn MouseButton::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub struct MouseEvent {
@@ -214,10 +190,8 @@ pub struct MouseEvent {
   col : Int32
   modifiers : KeyModifiers
 }
-pub fn MouseEvent::equal(Self, Self) -> Bool
-pub fn MouseEvent::new(MouseEventKind, Int32, Int32, modifiers? : KeyModifiers) -> Self
-pub fn MouseEvent::not_equal(Self, Self) -> Bool
-pub fn MouseEvent::to_repr(Self) -> @debug.Repr
+#alias(new, deprecated)
+pub fn MouseEvent::MouseEvent(MouseEventKind, Int32, Int32, modifiers? : KeyModifiers) -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) enum MouseEventKind {
@@ -227,9 +201,6 @@ pub(all) enum MouseEventKind {
   Move
   Scroll(MouseScroll)
 }
-pub fn MouseEventKind::equal(Self, Self) -> Bool
-pub fn MouseEventKind::not_equal(Self, Self) -> Bool
-pub fn MouseEventKind::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum MouseScroll {
@@ -238,9 +209,6 @@ pub(all) enum MouseScroll {
   Left
   Right
 }
-pub fn MouseScroll::equal(Self, Self) -> Bool
-pub fn MouseScroll::not_equal(Self, Self) -> Bool
-pub fn MouseScroll::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 

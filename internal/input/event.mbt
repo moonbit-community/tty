@@ -11,9 +11,3 @@ pub(all) enum Event {
   PrimaryDeviceAttributes(Bytes)
   DynamicColor(code~ : Int32, red~ : Int32, green~ : Int32, blue~ : Int32)
 }
-
-///|
-pub extend Event with Eq::{equal, not_equal}
-
-///|
-pub extend Event with @debug.Debug::{to_repr}

@@ -112,7 +112,7 @@ fn key_event(event : @public_input.KeyEvent) -> @input.Event {
 
 ///|
 fn ctrl() -> @public_input.KeyModifiers {
-  @public_input.KeyModifiers::new(ctrl=true)
+  KeyModifiers(ctrl=true)
 }
 
 ///|
@@ -236,7 +236,7 @@ async test "encoded records decode in record order" {
   @debug.assert_eq(decode_records(records, count=3), [
     Input(FocusIn),
     CursorPosition(row=7, col=9),
-    Input(Mouse(@public_input.MouseEvent::new(Press(Left), 4, 20))),
+    Input(Mouse(MouseEvent(Press(Left), 4, 20))),
   ])
 }
 
@@ -267,20 +267,13 @@ async test "encoded mouse records decode to mouse events" {
       count=5,
     ),
     [
-      Input(Mouse(@public_input.MouseEvent::new(Move, 3, 31))),
-      Input(Mouse(@public_input.MouseEvent::new(Press(Left), 3, 31))),
+      Input(Mouse(MouseEvent(Move, 3, 31))),
+      Input(Mouse(MouseEvent(Press(Left), 3, 31))),
       Input(
-        Mouse(
-          @public_input.MouseEvent::new(
-            Drag(Left),
-            3,
-            32,
-            modifiers=@public_input.KeyModifiers::new(shift=true),
-          ),
-        ),
+        Mouse(MouseEvent(Drag(Left), 3, 32, modifiers=KeyModifiers(shift=true))),
       ),
-      Input(Mouse(@public_input.MouseEvent::new(Release(Left), 3, 32))),
-      Input(Mouse(@public_input.MouseEvent::new(Scroll(Up), 3, 32))),
+      Input(Mouse(MouseEvent(Release(Left), 3, 32))),
+      Input(Mouse(MouseEvent(Scroll(Up), 3, 32))),
     ],
   )
 }
@@ -308,28 +301,14 @@ async test "encoded win32-input-mode reports decode with key metadata" {
       count=6,
     ),
     [
+      key_event(KeyEvent(Char('a'), modifiers=KeyModifiers(alt=true), text="a")),
+      key_event(KeyEvent(Escape, modifiers=ctrl())),
+      key_event(KeyEvent(Char(' '), modifiers=ctrl())),
+      key_event(KeyEvent(Char('@'), text="@")),
       key_event(
-        @public_input.KeyEvent::new(
-          Char('a'),
-          modifiers=@public_input.KeyModifiers::new(alt=true),
-          text="a",
-        ),
+        KeyEvent(Keypad1, state=KeyEventState(keypad=true, num_lock=true)),
       ),
-      key_event(@public_input.KeyEvent::new(Escape, modifiers=ctrl())),
-      key_event(@public_input.KeyEvent::new(Char(' '), modifiers=ctrl())),
-      key_event(@public_input.KeyEvent::new(Char('@'), text="@")),
-      key_event(
-        @public_input.KeyEvent::new(
-          Keypad1,
-          state=@public_input.KeyEventState::new(keypad=true, num_lock=true),
-        ),
-      ),
-      key_event(
-        @public_input.KeyEvent::new(
-          KeypadEnter,
-          state=@public_input.KeyEventState::new(keypad=true),
-        ),
-      ),
+      key_event(KeyEvent(KeypadEnter, state=KeyEventState(keypad=true))),
     ],
   )
 }
@@ -352,13 +331,8 @@ async test "encoded VT translation records decode like terminal bytes" {
       count=2,
     ),
     [
-      key_event(
-        @public_input.KeyEvent::new(
-          Char('a'),
-          modifiers=@public_input.KeyModifiers::new(alt=true),
-        ),
-      ),
-      key_event(@public_input.KeyEvent::new(Left, modifiers=ctrl())),
+      key_event(KeyEvent(Char('a'), modifiers=KeyModifiers(alt=true))),
+      key_event(KeyEvent(Left, modifiers=ctrl())),
     ],
   )
 }
@@ -420,13 +394,13 @@ async test "encoded modified surrogate pairs and conhost NUL decode with modifie
     ),
     [
       key_event(
-        @public_input.KeyEvent::new(
+        KeyEvent(
           Char('\u{1F600}'),
-          modifiers=@public_input.KeyModifiers::new(alt=true),
+          modifiers=KeyModifiers(alt=true),
           text="\u{1F600}",
         ),
       ),
-      key_event(@public_input.KeyEvent::new(Char(' '), modifiers=ctrl())),
+      key_event(KeyEvent(Char(' '), modifiers=ctrl())),
     ],
   )
 }

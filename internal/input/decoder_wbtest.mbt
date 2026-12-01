@@ -16,8 +16,5 @@ test "parse csi rejects malformed private input" {
 
 ///|
 test "text event preserves multi character text" {
-  @debug.assert_eq(
-    text_event("ab"),
-    Key(@public_input.KeyEvent::new(Text, text="ab")),
-  )
+  @debug.assert_eq(text_event("ab"), Key(KeyEvent(Text, text="ab")))
 }

@@ -35,12 +35,13 @@ pub struct KeyEvent {
 
 ///|
 /// Construct a key event.
-pub fn KeyEvent::new(
+#alias(new, deprecated="Use KeyEvent::KeyEvent instead")
+pub fn KeyEvent::KeyEvent(
   code : KeyCode,
-  modifiers~ : KeyModifiers = KeyModifiers::new(),
+  modifiers~ : KeyModifiers = KeyModifiers(),
   text? : String,
   kind~ : KeyEventKind = Press,
-  state~ : KeyEventState = KeyEventState::new(),
+  state~ : KeyEventState = KeyEventState(),
   shifted_code? : KeyCode,
   base_code? : KeyCode,
 ) -> KeyEvent {
@@ -182,16 +183,21 @@ pub(all) enum ModifierKeyCode {
 ///|
 /// Opaque set of key modifiers.
 #derive(Eq, Debug)
-struct KeyModifiers(Int32)
+struct KeyModifiers {
+  bits : Int32
+}
 
 ///|
 /// Opaque set of keyboard event state flags.
 #derive(Eq, Debug)
-struct KeyEventState(Int32)
+struct KeyEventState {
+  bits : Int32
+}
 
 ///|
 /// Construct a modifier set.
-pub fn KeyModifiers::new(
+#alias(new, deprecated="Use KeyModifiers::KeyModifiers instead")
+pub fn KeyModifiers::KeyModifiers(
   shift~ : Bool = false,
   alt~ : Bool = false,
   ctrl~ : Bool = false,
@@ -218,48 +224,49 @@ pub fn KeyModifiers::new(
   if hyper {
     bits = bits | 32
   }
-  KeyModifiers(bits)
+  { bits, }
 }
 
 ///|
 /// Return whether the Shift modifier is set.
 pub fn KeyModifiers::shift(self : KeyModifiers) -> Bool {
-  (self.0 & 1) != 0
+  (self.bits & 1) != 0
 }
 
 ///|
 /// Return whether the Alt modifier is set.
 pub fn KeyModifiers::alt(self : KeyModifiers) -> Bool {
-  (self.0 & 2) != 0
+  (self.bits & 2) != 0
 }
 
 ///|
 /// Return whether the Ctrl modifier is set.
 pub fn KeyModifiers::ctrl(self : KeyModifiers) -> Bool {
-  (self.0 & 4) != 0
+  (self.bits & 4) != 0
 }
 
 ///|
 /// Return whether the Meta modifier is set.
 pub fn KeyModifiers::meta(self : KeyModifiers) -> Bool {
-  (self.0 & 8) != 0
+  (self.bits & 8) != 0
 }
 
 ///|
 /// Return whether the Super modifier is set.
 pub fn KeyModifiers::super_(self : KeyModifiers) -> Bool {
-  (self.0 & 16) != 0
+  (self.bits & 16) != 0
 }
 
 ///|
 /// Return whether the Hyper modifier is set.
 pub fn KeyModifiers::hyper(self : KeyModifiers) -> Bool {
-  (self.0 & 32) != 0
+  (self.bits & 32) != 0
 }
 
 ///|
 /// Construct a keyboard event state set.
-pub fn KeyEventState::new(
+#alias(new, deprecated="Use KeyEventState::KeyEventState instead")
+pub fn KeyEventState::KeyEventState(
   keypad~ : Bool = false,
   caps_lock~ : Bool = false,
   num_lock~ : Bool = false,
@@ -274,25 +281,25 @@ pub fn KeyEventState::new(
   if num_lock {
     bits = bits | 4
   }
-  KeyEventState(bits)
+  { bits, }
 }
 
 ///|
 /// Return whether the event originated from the keypad.
 pub fn KeyEventState::keypad(self : KeyEventState) -> Bool {
-  (self.0 & 1) != 0
+  (self.bits & 1) != 0
 }
 
 ///|
 /// Return whether Caps Lock was active for the key event.
 pub fn KeyEventState::caps_lock(self : KeyEventState) -> Bool {
-  (self.0 & 2) != 0
+  (self.bits & 2) != 0
 }
 
 ///|
 /// Return whether Num Lock was active for the key event.
 pub fn KeyEventState::num_lock(self : KeyEventState) -> Bool {
-  (self.0 & 4) != 0
+  (self.bits & 4) != 0
 }
 
 ///|
@@ -309,11 +316,12 @@ pub struct MouseEvent {
 
 ///|
 /// Construct a mouse event with optional key modifiers.
-pub fn MouseEvent::new(
+#alias(new, deprecated="Use MouseEvent::MouseEvent instead")
+pub fn MouseEvent::MouseEvent(
   kind : MouseEventKind,
   row : Int32,
   col : Int32,
-  modifiers~ : KeyModifiers = KeyModifiers::new(),
+  modifiers~ : KeyModifiers = KeyModifiers(),
 ) -> MouseEvent {
   { kind, row, col, modifiers, }
 }
@@ -347,75 +355,3 @@ pub(all) enum MouseScroll {
   Left
   Right
 }
-
-///|
-pub extend InputEvent with Eq::{equal, not_equal}
-
-///|
-pub extend InputEvent with @debug.Debug::{to_repr}
-
-///|
-pub extend KeyEvent with Eq::{equal, not_equal}
-
-///|
-pub extend KeyEvent with @debug.Debug::{to_repr}
-
-///|
-pub extend KeyEventKind with Eq::{equal, not_equal}
-
-///|
-pub extend KeyEventKind with @debug.Debug::{to_repr}
-
-///|
-pub extend KeyCode with Eq::{equal, not_equal}
-
-///|
-pub extend KeyCode with @debug.Debug::{to_repr}
-
-///|
-pub extend MediaKeyCode with Eq::{equal, not_equal}
-
-///|
-pub extend MediaKeyCode with @debug.Debug::{to_repr}
-
-///|
-pub extend ModifierKeyCode with Eq::{equal, not_equal}
-
-///|
-pub extend ModifierKeyCode with @debug.Debug::{to_repr}
-
-///|
-pub extend KeyModifiers with Eq::{equal, not_equal}
-
-///|
-pub extend KeyModifiers with @debug.Debug::{to_repr}
-
-///|
-pub extend KeyEventState with Eq::{equal, not_equal}
-
-///|
-pub extend KeyEventState with @debug.Debug::{to_repr}
-
-///|
-pub extend MouseEvent with Eq::{equal, not_equal}
-
-///|
-pub extend MouseEvent with @debug.Debug::{to_repr}
-
-///|
-pub extend MouseEventKind with Eq::{equal, not_equal}
-
-///|
-pub extend MouseEventKind with @debug.Debug::{to_repr}
-
-///|
-pub extend MouseButton with Eq::{equal, not_equal}
-
-///|
-pub extend MouseButton with @debug.Debug::{to_repr}
-
-///|
-pub extend MouseScroll with Eq::{equal, not_equal}
-
-///|
-pub extend MouseScroll with @debug.Debug::{to_repr}
