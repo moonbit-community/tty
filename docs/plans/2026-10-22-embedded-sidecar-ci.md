@@ -38,8 +38,9 @@ through that way.
   with `TTY_TEST_SIDECAR=embedded`, which drives both the native and the
   wasm runners. Triggers: `workflow_dispatch`, pushes to `main` and pull
   requests touching `internal/sidecar/**`, `tests/**` or the workflow. The
-  `sidecars` workflow pushes the regenerated table with a deploy key, so
-  its bot commit triggers this workflow.
+  `sidecars` check makes the pull request that changes `sidecar/` commit the
+  regenerated table itself, so this workflow tests the new binaries before the
+  merge (see `docs/plans/2026-12-02-sidecar-regeneration-check.md`).
 
 - `macos-x86_64` runs on arm64 macOS: the MoonBit installer rejects
   `Darwin x86_64` (first attempt on `macos-15-intel` failed with
