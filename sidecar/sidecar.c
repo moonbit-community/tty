@@ -260,10 +260,19 @@ static int window_size(unsigned *rows, unsigned *cols) {
   return 0;
 }
 
+// Win32 SetConsoleMode ignores ENABLE_QUICK_EDIT_MODE / ENABLE_INSERT_MODE
+// unless ENABLE_EXTENDED_FLAGS is set in the same call.
+static DWORD restore_in_mode_value(DWORD saved) {
+  if (saved & (ENABLE_QUICK_EDIT_MODE | ENABLE_INSERT_MODE)) {
+    saved |= ENABLE_EXTENDED_FLAGS;
+  }
+  return saved;
+}
+
 // Put both console modes back; `is_raw` is cleared only once both are.
 static int restore_locked(void) {
   if (!is_raw) return 0;
-  int ok = SetConsoleMode(conin, saved_in_mode);
+  int ok = SetConsoleMode(conin, restore_in_mode_value(saved_in_mode));
   ok = SetConsoleMode(conout, saved_out_mode) && ok;
   if (ok) is_raw = 0;
   return ok ? 0 : -1;
@@ -299,7 +308,7 @@ static int set_raw(int on) {
           rc = 0;
         } else {
           DWORD error = GetLastError();
-          SetConsoleMode(conin, saved_in_mode);
+          SetConsoleMode(conin, restore_in_mode_value(saved_in_mode));
           SetLastError(error);
         }
       }
