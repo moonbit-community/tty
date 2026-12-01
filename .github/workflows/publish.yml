@@ -36,8 +36,8 @@ jobs:
 
       - name: Publish
         run: |
-          echo "$SECRET" > ~/.moon/credentials.json
+          echo "$SECRET" > "$MOON_HOME/credentials.json"
           moon publish
-          rm ~/.moon/credentials.json
+          rm "$MOON_HOME/credentials.json"
         env:
           SECRET: ${{ secrets.MOONCAKES_MOONBIT_COMMUNITY_TOKEN }}

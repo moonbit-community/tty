@@ -49,6 +49,8 @@ jobs:
 
       - name: Install MoonBit
         uses: ./.github/actions/install-moonbit
+        env:
+          MOON_HOME: ${{ runner.temp }}/moon
 
       - name: Show MoonBit version
         run: moon version --all

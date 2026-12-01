@@ -45,11 +45,13 @@ done
   resolved from the checked-out tree, and it reads `.moonbit-version` relative
   to the workspace root. Writing `$GITHUB_PATH` and `$GITHUB_ENV` from inside a
   composite action still applies to the rest of the job.
-- Workflows with a `paths` filter therefore list
-  `.github/actions/install-moonbit/**`; otherwise an action change would not
-  re-run them.
-- `publish.yml` no longer differs from the others: the action always sets
-  `MOON_HOME`, which the publish job did not do before and does not need.
+- Both sidecar workflows watch the shared install action. Their pull request
+  filters also watch `.moonbit-version` so a pin-only change exercises the
+  generator and the Linux ARM64 PTY tests before merge.
+- The action installs into the caller's `MOON_HOME` or the installer's default
+  `.moon` directory under the user's home. It checks the compiler there and
+  exports that directory and its `bin` for later steps. The publish job writes
+  its credentials into the same directory.
 - Pinning is deliberately landed before the sidecar verification rework so that
   "the embedded sidecars are current" can be checked against a fixed compiler.
   The check itself is planned separately; it will compare inflated executables,
@@ -105,8 +107,12 @@ None. No MoonBit source, package manifest, or `.mbti` file changes.
   naming `.moonbit-version`.
 - `.github/workflows/sidecars.yml` and
   `.github/workflows/embedded-sidecars.yml` list
-  `.github/actions/install-moonbit/**` in both `paths` filters.
-- The published package does not contain `.moonbit-version`.
+  `.github/actions/install-moonbit/**` in both `paths` filters and
+  `.moonbit-version` in their pull request filters.
+- The regular CI matrix exercises a custom `MOON_HOME` on each OS. The two
+  sidecar jobs exercise the default directory.
+- The published zip contains `internal/sidecar/sidecars.generated.mbt` and
+  excludes `.moonbit-version` and the CI install action.
 - The pinned build reproduces the committed `sidecars.generated.mbt` content for
   the deterministic targets, so the pin does not invalidate the current table.
 
@@ -125,7 +131,23 @@ None. No MoonBit source, package manifest, or `.mbti` file changes.
   (a separate, planned fix).
 - `python3 -c 'import yaml,sys; [yaml.safe_load(open(p)) for p in sys.argv[1:]]'`
   over the four workflows: parses.
-- `moon package --list | grep -c moonbit-version`: `0`.
+- Check the contents of the zip produced in a clean checkout:
+
+  ```sh
+  moon package
+  python3 - _build/publish/*.zip <<'PY'
+  import sys
+  from zipfile import ZipFile
+
+  archive, = sys.argv[1:]
+  with ZipFile(archive) as package:
+      names = package.namelist()
+      assert "internal/sidecar/sidecars.generated.mbt" in names
+      assert ".moonbit-version" not in names
+      assert ".github/actions/install-moonbit/action.yml" not in names
+  PY
+  ```
+
 - `git diff --check`.
 - `moon fmt --check`, `moon check --deny-warn` and `moon info`: unchanged, since
   no MoonBit source changed. `.mbti` was not regenerated and must not change.
@@ -148,18 +170,23 @@ imported by any package and is excluded from the published package.
 - The assertion was first committed as a separate `Check the pinned toolchain`
   step, then folded into `Install MoonBit`, then the install moved into
   `.github/actions/install-moonbit`, so the four workflows cannot drift. The
-  assertion calls the installer's `moonc` by absolute path
-  (`$HOME/.moon/bin/moonc`, `$env:USERPROFILE\.moon\bin\moonc.exe`), since
+  assertion calls the compiler in `MOON_HOME/bin` directly, since
   `GITHUB_PATH` only affects later steps.
 - `.moonignore` repeats `/.moonbit-version` even though `moon package` already
   skips dotfiles, following that file's rule that everything which must stay
   out is listed there.
 - `AGENTS.md` records the identifier format, why the `moon` date-version cannot
   be used, and how to bump the pin.
+- A pin-only change matched both pull request filters. The Bash action exported
+  the existing `/tmp/moon-pin` installation and rejected a mismatched pin
+  with the download stubbed. A local stand-in for `moon publish` read the
+  test credential from the custom directory.
+- The zip check passed on the 76-entry package. It failed on each of three
+  test archives containing the pin, containing the install action, or missing
+  the embedded sidecars.
 - Local validation: the four workflows parse as YAML; the pinned download URLs
   return `206`; the pinned installer produces `moonc v1.0.0-rc1+3c0520448`; the
   bash assertion passes on that install and fails on a wrong pin;
-  `moon package --list` is unchanged apart from not listing `.moonbit-version`;
   `moon fmt --check` and `git diff --check` pass. CI then passed on
   `ubuntu-latest`, `windows-latest`, `linux-arm64` and the sidecar build job.
 
@@ -171,6 +198,3 @@ imported by any package and is excluded from the published package.
 - A toolchain bump changes the `flate` output, so the embedded table needs a
   regeneration in the same PR once the sidecar check lands. Until then the
   table simply keeps the blobs built by the previous pinned toolchain.
-- `.moonbit-version` is not in the `paths` filters of `sidecars.yml` or
-  `embedded-sidecars.yml`; a bump-only PR does not re-run them. Revisit when
-  the sidecar verification workflow replaces the push-to-`main` flow.

@@ -96,7 +96,7 @@
   - `moon info`
 - Review any generated `.mbti` diff after `moon info`. Treat `.mbti` changes as
   public API changes, not formatting churn.
-- `../actions/install-moonbit` installs the pinned build and then asserts the
+- `.github/actions/install-moonbit` installs the pinned build and then asserts the
   `moonc` it produced. A CI failure that names `.moonbit-version` means the
   installer did not provide that build; fix the pin or wait for the CDN instead
   of reverting the workflow to `latest`.
@@ -123,9 +123,8 @@
   `cli.moonbitlang.com` serves; the `moon` date-version (`0.1.20261126`) is not
   downloadable and returns 403. Bump the file in its own PR after
   `moon upgrade`, together with `moon fmt`, `moon info` and a sidecar
-  regeneration. Changes to the action need
-  `.github/actions/install-moonbit/**` in the `paths` filters of workflows that
-  use one, or they only take effect on the next unrelated run.
+  regeneration. Both sidecar workflows watch the install action, and their
+  pull request filters also include `.moonbit-version` to test a pin-only bump.
 - Before publishing, make sure `internal/sidecar/sidecars.generated.mbt` is up
   to date with the current `sidecar/` sources (the `sidecars` workflow also
   regenerates and commits it to `main` whenever `sidecar/` changes).

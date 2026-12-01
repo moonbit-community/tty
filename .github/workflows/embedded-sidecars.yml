@@ -8,6 +8,7 @@ name: embedded sidecars
 on:
   pull_request:
     paths:
+      - .moonbit-version
       - internal/sidecar/**
       - .github/workflows/embedded-sidecars.yml
       - .github/actions/install-moonbit/**
