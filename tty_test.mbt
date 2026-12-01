@@ -1,6 +1,6 @@
 ///|
 test "keyboard enhancement flags encode bits" {
-  let flags = @tty.KeyboardEnhancementFlags::new(
+  let flags = @tty.KeyboardEnhancementFlags(
     disambiguate_escape_codes=true,
     report_event_types=true,
     report_alternate_keys=true,
@@ -71,7 +71,7 @@ test "command values debug print" {
       #|  CursorPosition(3, 4),
       #|  Print(<StringView: "hello">),
       #|  SetBackground(Indexed(42)),
-      #|  PushKeyboardEnhancementFlags(KeyboardEnhancementFlags(1)),
+      #|  PushKeyboardEnhancementFlags({ bits: 1 }),
       #|]
     ),
   )

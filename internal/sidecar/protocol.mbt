@@ -14,20 +14,11 @@ pub(all) enum Frame {
 }
 
 ///|
-pub extend Frame with Eq::{equal, not_equal}
-
-///|
-pub extend Frame with @debug.Debug::{to_repr}
-
-///|
 /// The sidecar sent something we cannot make sense of.
 #derive(Debug)
 pub suberror ProtocolError {
   ProtocolError(String)
 }
-
-///|
-pub extend ProtocolError with @debug.Debug::{to_repr}
 
 ///|
 const TAG_SET_RAW : Byte = 0x01

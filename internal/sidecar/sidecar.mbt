@@ -6,17 +6,11 @@
 pub suberror Resized
 
 ///|
-pub extend Resized with @debug.Debug::{to_repr}
-
-///|
 /// The sidecar reported an error of its own.
 #derive(Debug)
 pub suberror SidecarError {
   SidecarError(String)
 }
-
-///|
-pub extend SidecarError with @debug.Debug::{to_repr}
 
 ///|
 /// A running sidecar process. Reading from it yields the terminal input as VT

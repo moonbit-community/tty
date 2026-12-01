@@ -18,9 +18,6 @@ pub(all) enum Event {
   PrimaryDeviceAttributes(Bytes)
   DynamicColor(code~ : Int32, red~ : Int32, green~ : Int32, blue~ : Int32)
 }
-pub fn Event::equal(Self, Self) -> Bool
-pub fn Event::not_equal(Self, Self) -> Bool
-pub fn Event::to_repr(Self) -> @debug.Repr
 
 type EventReader
 pub fn EventReader::new() -> Self

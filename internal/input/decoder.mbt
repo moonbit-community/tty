@@ -131,24 +131,19 @@ async fn[R : ByteReader] read_escape(
 ) -> Event {
   guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte(source))
     is Some(byte) else {
-    Input(Key(@public_input.KeyEvent::new(Escape)))
+    Input(Key(KeyEvent(Escape)))
   }
   match byte {
     Esc => {
       reader.unread_byte()
-      Input(Key(@public_input.KeyEvent::new(Escape)))
+      Input(Key(KeyEvent(Escape)))
     }
     b'[' => read_csi(reader, source, esc_timeout_ms~)
     b']' => read_osc(reader, source, esc_timeout_ms~)
     b'O' => Input(read_ss3(reader, source, esc_timeout_ms~))
     0x20..<0x7f as byte =>
       Input(
-        Key(
-          @public_input.KeyEvent::new(
-            Char(byte.to_char()),
-            modifiers=@public_input.KeyModifiers::new(alt=true),
-          ),
-        ),
+        Key(KeyEvent(Char(byte.to_char()), modifiers=KeyModifiers(alt=true))),
       )
     _ => Input(Unknown(reader.view().to_owned()))
   }
@@ -165,14 +160,7 @@ async fn[R : ByteReader] read_osc(
       is Some(byte) else {
       return match reader.view() {
         [Esc, b']'] =>
-          Input(
-            Key(
-              @public_input.KeyEvent::new(
-                Char(']'),
-                modifiers=@public_input.KeyModifiers::new(alt=true),
-              ),
-            ),
-          )
+          Input(Key(KeyEvent(Char(']'), modifiers=KeyModifiers(alt=true))))
         _ => Input(Unknown(reader.view().to_owned()))
       }
     }
@@ -308,14 +296,7 @@ async fn[R : ByteReader] read_csi(
       is Some(byte) else {
       return match reader.view() {
         [Esc, b'['] =>
-          Input(
-            Key(
-              @public_input.KeyEvent::new(
-                Char('['),
-                modifiers=@public_input.KeyModifiers::new(alt=true),
-              ),
-            ),
-          )
+          Input(Key(KeyEvent(Char('['), modifiers=KeyModifiers(alt=true))))
         _ => Input(Unknown(reader.view().to_owned()))
       }
     }
@@ -379,16 +360,16 @@ fn parse_bracketed_paste(paste : BytesView) -> Event? {
 ///|
 fn ss3_event(ss3 : BytesView) -> @public_input.InputEvent {
   match ss3 {
-    [Esc, b'O', b'A'] => Key(@public_input.KeyEvent::new(Up))
-    [Esc, b'O', b'B'] => Key(@public_input.KeyEvent::new(Down))
-    [Esc, b'O', b'C'] => Key(@public_input.KeyEvent::new(Right))
-    [Esc, b'O', b'D'] => Key(@public_input.KeyEvent::new(Left))
-    [Esc, b'O', b'H'] => Key(@public_input.KeyEvent::new(Home))
-    [Esc, b'O', b'F'] => Key(@public_input.KeyEvent::new(End))
-    [Esc, b'O', b'P'] => Key(@public_input.KeyEvent::new(F1))
-    [Esc, b'O', b'Q'] => Key(@public_input.KeyEvent::new(F2))
-    [Esc, b'O', b'R'] => Key(@public_input.KeyEvent::new(F3))
-    [Esc, b'O', b'S'] => Key(@public_input.KeyEvent::new(F4))
+    [Esc, b'O', b'A'] => Key(KeyEvent(Up))
+    [Esc, b'O', b'B'] => Key(KeyEvent(Down))
+    [Esc, b'O', b'C'] => Key(KeyEvent(Right))
+    [Esc, b'O', b'D'] => Key(KeyEvent(Left))
+    [Esc, b'O', b'H'] => Key(KeyEvent(Home))
+    [Esc, b'O', b'F'] => Key(KeyEvent(End))
+    [Esc, b'O', b'P'] => Key(KeyEvent(F1))
+    [Esc, b'O', b'Q'] => Key(KeyEvent(F2))
+    [Esc, b'O', b'R'] => Key(KeyEvent(F3))
+    [Esc, b'O', b'S'] => Key(KeyEvent(F4))
     _ => Unknown(ss3.to_owned())
   }
 }
@@ -402,14 +383,7 @@ fn parse_csi(csi : BytesView) -> Event {
       parse_primary_device_attributes(csi, params)
     [Esc, b'[', .. params, b'u'] => Input(parse_kitty_key(csi, params))
     [Esc, b'[', b'Z'] =>
-      Input(
-        Key(
-          @public_input.KeyEvent::new(
-            Tab,
-            modifiers=@public_input.KeyModifiers::new(shift=true),
-          ),
-        ),
-      )
+      Input(Key(KeyEvent(Tab, modifiers=KeyModifiers(shift=true))))
     [Esc, b'[', b'I'] => Input(FocusIn)
     [Esc, b'[', b'O'] => Input(FocusOut)
     [Esc, b'[', b'<', .. params, b'M'] =>
@@ -492,14 +466,7 @@ fn parse_sgr_mouse(
   guard mouse_event_kind_from_cb(cb, release~) is Some(kind) else {
     return Unknown(csi.to_owned())
   }
-  Mouse(
-    @public_input.MouseEvent::new(
-      kind,
-      row,
-      col,
-      modifiers=mouse_modifiers_from_cb(cb),
-    ),
-  )
+  Mouse(MouseEvent(kind, row, col, modifiers=mouse_modifiers_from_cb(cb)))
 }
 
 ///|
@@ -551,11 +518,7 @@ fn mouse_event_kind_from_cb(
 
 ///|
 fn mouse_modifiers_from_cb(cb : Int32) -> @public_input.KeyModifiers {
-  @public_input.KeyModifiers::new(
-    shift=(cb & 4) != 0,
-    alt=(cb & 8) != 0,
-    ctrl=(cb & 16) != 0,
-  )
+  KeyModifiers(shift=(cb & 4) != 0, alt=(cb & 8) != 0, ctrl=(cb & 16) != 0)
 }
 
 ///|
@@ -579,15 +542,9 @@ fn parse_csi_key_event(
   code : @public_input.KeyCode,
 ) -> @public_input.KeyEvent? {
   match params {
-    [] | [[None | Some(1)]] | [[None | Some(1)], [None]] =>
-      Some(@public_input.KeyEvent::new(code))
+    [] | [[None | Some(1)]] | [[None | Some(1)], [None]] => Some(KeyEvent(code))
     [[None | Some(1)], [Some(modifier)]] =>
-      Some(
-        @public_input.KeyEvent::new(
-          code,
-          modifiers=legacy_modifiers_from_param(modifier),
-        ),
-      )
+      Some(KeyEvent(code, modifiers=legacy_modifiers_from_param(modifier)))
     [[None | Some(1)], modifier_event] =>
       match @kitty.parse_modifier_report(modifier_event) {
         Some(report) => Some(report.key_event(code))
@@ -608,21 +565,18 @@ fn parse_csi_tilde_key(
   let key = match params {
     [[Some(code)]] =>
       match tilde_key_code(code) {
-        Some(key_code) => @public_input.KeyEvent::new(key_code)
+        Some(key_code) => @public_input.KeyEvent(key_code)
         None => return Unknown(csi.to_owned())
       }
     [[Some(code)], [None]] =>
       match tilde_key_code(code) {
-        Some(key_code) => @public_input.KeyEvent::new(key_code)
+        Some(key_code) => KeyEvent(key_code)
         None => return Unknown(csi.to_owned())
       }
     [[Some(code)], [Some(modifier)]] =>
       match tilde_key_code(code) {
         Some(key_code) =>
-          @public_input.KeyEvent::new(
-            key_code,
-            modifiers=legacy_modifiers_from_param(modifier),
-          )
+          KeyEvent(key_code, modifiers=legacy_modifiers_from_param(modifier))
         None => return Unknown(csi.to_owned())
       }
     [[Some(code)], modifier_event] =>
@@ -668,9 +622,9 @@ fn tilde_key_code(code : Int32) -> @public_input.KeyCode? {
 fn legacy_modifiers_from_param(param : Int32) -> @public_input.KeyModifiers {
   let bits = param - 1
   if bits <= 0 {
-    @public_input.KeyModifiers::new()
+    KeyModifiers()
   } else {
-    @public_input.KeyModifiers::new(
+    KeyModifiers(
       shift=(bits & 1) != 0,
       alt=(bits & 2) != 0,
       ctrl=(bits & 4) != 0,
@@ -716,40 +670,28 @@ async fn[R : ByteReader] read_byte_event(
   esc_timeout_ms : Int32,
 ) -> @public_input.InputEvent {
   match byte {
-    b'\r' => Key(@public_input.KeyEvent::new(Enter))
-    b'\n' =>
-      Key(
-        @public_input.KeyEvent::new(
-          Char('j'),
-          modifiers=@public_input.KeyModifiers::new(ctrl=true),
-        ),
-      )
-    b'\t' => Key(@public_input.KeyEvent::new(Tab))
-    b'\x7f' | b'\x08' => Key(@public_input.KeyEvent::new(Backspace))
-    b'\x00' =>
-      Key(
-        @public_input.KeyEvent::new(
-          Char(' '),
-          modifiers=@public_input.KeyModifiers::new(ctrl=true),
-        ),
-      )
+    b'\r' => Key(KeyEvent(Enter))
+    b'\n' => Key(KeyEvent(Char('j'), modifiers=KeyModifiers(ctrl=true)))
+    b'\t' => Key(KeyEvent(Tab))
+    b'\x7f' | b'\x08' => Key(KeyEvent(Backspace))
+    b'\x00' => Key(KeyEvent(Char(' '), modifiers=KeyModifiers(ctrl=true)))
     0x01..<=0x1a =>
       Key(
-        @public_input.KeyEvent::new(
+        KeyEvent(
           Char((byte.to_int() - 1 + 'a'.to_int()).unsafe_to_char()),
-          modifiers=@public_input.KeyModifiers::new(ctrl=true),
+          modifiers=KeyModifiers(ctrl=true),
         ),
       )
     0x1c..<=0x1f =>
       Key(
-        @public_input.KeyEvent::new(
+        KeyEvent(
           Char((byte.to_int() - 0x1c + '4'.to_int()).unsafe_to_char()),
-          modifiers=@public_input.KeyModifiers::new(ctrl=true),
+          modifiers=KeyModifiers(ctrl=true),
         ),
       )
     0x20..<0x7f => {
       let char = byte.to_char()
-      Key(@public_input.KeyEvent::new(Char(char), text=[char]))
+      Key(KeyEvent(Char(char), text=[char]))
     }
     _ => read_utf8_text(reader, source, byte, esc_timeout_ms~)
   }
@@ -794,9 +736,9 @@ fn text_event(text : String) -> @public_input.InputEvent {
     count += 1
   }
   if count == 1 {
-    Key(@public_input.KeyEvent::new(Char(first), text~))
+    Key(KeyEvent(Char(first), text~))
   } else {
-    Key(@public_input.KeyEvent::new(Text, text~))
+    Key(KeyEvent(Text, text~))
   }
 }
 

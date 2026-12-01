@@ -29,9 +29,6 @@ pub(all) enum BasicColor {
   BrightCyan
   BrightWhite
 }
-pub fn BasicColor::equal(Self, Self) -> Bool
-pub fn BasicColor::not_equal(Self, Self) -> Bool
-pub fn BasicColor::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Color {
@@ -40,9 +37,6 @@ pub(all) enum Color {
   Indexed(Int32)
   Rgb(Int32, Int32, Int32)
 }
-pub fn Color::equal(Self, Self) -> Bool
-pub fn Color::not_equal(Self, Self) -> Bool
-pub fn Color::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Rgb16 {
@@ -50,9 +44,6 @@ pub(all) struct Rgb16 {
   green : Int32
   blue : Int32
 }
-pub fn Rgb16::equal(Self, Self) -> Bool
-pub fn Rgb16::not_equal(Self, Self) -> Bool
-pub fn Rgb16::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 

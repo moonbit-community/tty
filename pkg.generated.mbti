@@ -64,42 +64,31 @@ pub(all) enum Command {
   ResetReverse
   ResetStyle
 }
-pub fn Command::equal(Self, Self) -> Bool
-pub fn Command::not_equal(Self, Self) -> Bool
-pub fn Command::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub struct CursorPosition {
   row : Int32
   col : Int32
 }
-pub fn CursorPosition::equal(Self, Self) -> Bool
-pub fn CursorPosition::not_equal(Self, Self) -> Bool
-pub fn CursorPosition::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Event {
   Input(@input.InputEvent)
   Resize(WindowSize)
 }
-pub fn Event::equal(Self, Self) -> Bool
-pub fn Event::not_equal(Self, Self) -> Bool
-pub fn Event::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 type KeyboardEnhancementFlags
+#alias(new, deprecated)
+pub fn KeyboardEnhancementFlags::KeyboardEnhancementFlags(disambiguate_escape_codes? : Bool, report_event_types? : Bool, report_alternate_keys? : Bool, report_all_keys_as_escape_codes? : Bool, report_associated_text? : Bool) -> Self
 pub fn KeyboardEnhancementFlags::bits(Self) -> Int32
 pub fn KeyboardEnhancementFlags::disambiguate() -> Self
 pub fn KeyboardEnhancementFlags::disambiguate_escape_codes(Self) -> Bool
-pub fn KeyboardEnhancementFlags::equal(Self, Self) -> Bool
 pub fn KeyboardEnhancementFlags::full() -> Self
-pub fn KeyboardEnhancementFlags::new(disambiguate_escape_codes? : Bool, report_event_types? : Bool, report_alternate_keys? : Bool, report_all_keys_as_escape_codes? : Bool, report_associated_text? : Bool) -> Self
-pub fn KeyboardEnhancementFlags::not_equal(Self, Self) -> Bool
 pub fn KeyboardEnhancementFlags::report_all_keys_as_escape_codes(Self) -> Bool
 pub fn KeyboardEnhancementFlags::report_alternate_keys(Self) -> Bool
 pub fn KeyboardEnhancementFlags::report_associated_text(Self) -> Bool
 pub fn KeyboardEnhancementFlags::report_event_types(Self) -> Bool
-pub fn KeyboardEnhancementFlags::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
 pub(all) enum MouseTrackingMode {
@@ -107,9 +96,6 @@ pub(all) enum MouseTrackingMode {
   Drag
   Motion
 }
-pub fn MouseTrackingMode::equal(Self, Self) -> Bool
-pub fn MouseTrackingMode::not_equal(Self, Self) -> Bool
-pub fn MouseTrackingMode::to_repr(Self) -> @debug.Repr
 
 type Tty
 pub async fn Tty::begin_synchronized_update(Self) -> Unit
@@ -182,9 +168,6 @@ pub struct WindowSize {
   rows : Int32
   cols : Int32
 }
-pub fn WindowSize::equal(Self, Self) -> Bool
-pub fn WindowSize::not_equal(Self, Self) -> Bool
-pub fn WindowSize::to_repr(Self) -> @debug.Repr
 
 // Type aliases
 

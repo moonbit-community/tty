@@ -243,15 +243,3 @@ async fn Tty::query_dynamic_color(
     }
   })
 }
-
-///|
-pub extend CursorPosition with Eq::{equal, not_equal}
-
-///|
-pub extend CursorPosition with @debug.Debug::{to_repr}
-
-///|
-pub extend Event with Eq::{equal, not_equal}
-
-///|
-pub extend Event with @debug.Debug::{to_repr}

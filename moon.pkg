@@ -3,7 +3,6 @@ import {
   "moonbitlang/async/os_error",
   "moonbitlang/async/io" @async/io,
   "moonbitlang/core/buffer",
-  "moonbitlang/core/debug",
   "moonbit-community/tty/color",
   "moonbit-community/tty/input" @public_input,
   "moonbit-community/tty/internal/lock",
@@ -27,6 +26,7 @@ import {
 } for "test"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitlang/core/encoding/utf8",
 } for "wbtest"
 

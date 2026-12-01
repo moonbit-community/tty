@@ -69,9 +69,9 @@ fn KeyReport::key_event(self : KeyReport) -> @public_input.KeyEvent? {
   let state = self.state()
   if self.is_nul() {
     return Some(
-      @public_input.KeyEvent::new(
+      KeyEvent(
         Char(' '),
-        modifiers=@public_input.KeyModifiers::new(
+        modifiers=KeyModifiers(
           alt=self.has_state(LeftAltPressed | RightAltPressed),
           ctrl=true,
         ),
@@ -81,9 +81,9 @@ fn KeyReport::key_event(self : KeyReport) -> @public_input.KeyEvent? {
     )
   }
   if self.named_key_code() is Some(code) {
-    return Some(@public_input.KeyEvent::new(code, modifiers~, kind~, state~))
+    return Some(KeyEvent(code, modifiers~, kind~, state~))
   }
-  let key = code => @public_input.KeyEvent::new(code, modifiers~, kind~, state~)
+  let key = code => @public_input.KeyEvent(code, modifiers~, kind~, state~)
   match self.unicode_char {
     0 => control_code_from_virtual_key(self.virtual_key_code).map(key)
     0x01..<=0x1f => control_code_from_char(self.unicode_char).map(key)
@@ -92,9 +92,7 @@ fn KeyReport::key_event(self : KeyReport) -> @public_input.KeyEvent? {
       .to_char()
       .map(char => {
         if self.key_down {
-          @public_input.KeyEvent::new(Char(char), modifiers~, kind~, state~, text=[
-            char,
-          ])
+          KeyEvent(Char(char), modifiers~, kind~, state~, text=[char])
         } else {
           key(Char(char))
         }
@@ -130,9 +128,9 @@ fn KeyReport::kind(self : KeyReport) -> @public_input.KeyEventKind {
 /// user pressed, so the text is reported without modifiers.
 fn KeyReport::modifiers(self : KeyReport) -> @public_input.KeyModifiers {
   if self.is_alt_gr_text() {
-    return @public_input.KeyModifiers::new()
+    return KeyModifiers()
   }
-  @public_input.KeyModifiers::new(
+  KeyModifiers(
     shift=self.has_state(ShiftPressed),
     alt=self.has_state(LeftAltPressed | RightAltPressed),
     ctrl=self.has_state(LeftCtrlPressed | RightCtrlPressed),
@@ -149,7 +147,7 @@ fn KeyReport::is_alt_gr_text(self : KeyReport) -> Bool {
 
 ///|
 fn KeyReport::state(self : KeyReport) -> @public_input.KeyEventState {
-  @public_input.KeyEventState::new(
+  KeyEventState(
     keypad=self.is_keypad(),
     caps_lock=self.has_state(CapsLockOn),
     num_lock=self.has_state(NumLockOn),

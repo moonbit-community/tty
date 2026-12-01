@@ -20,17 +20,14 @@ pub async fn spawn(String, env? : Map[String, String], temp_dir? : String?) -> S
 pub suberror ProtocolError {
   ProtocolError(String)
 }
-pub fn ProtocolError::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
 pub suberror Resized
-pub fn Resized::to_repr(Self) -> @debug.Repr
 
 #derive(@debug.Debug)
 pub suberror SidecarError {
   SidecarError(String)
 }
-pub fn SidecarError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
 type Connection
@@ -47,9 +44,6 @@ pub(all) enum Frame {
   Resize(rows~ : Int32, cols~ : Int32)
   Error(String)
 }
-pub fn Frame::equal(Self, Self) -> Bool
-pub fn Frame::not_equal(Self, Self) -> Bool
-pub fn Frame::to_repr(Self) -> @debug.Repr
 
 type Sidecar
 pub async fn Sidecar::_direct_read(Self, FixedArray[Byte], offset~ : Int32, max_len~ : Int32) -> Int32
