@@ -220,7 +220,14 @@ static int set_raw(int on) {
       in |= ENABLE_WINDOW_INPUT;
       DWORD out = saved_out_mode;
       out |= ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING | DISABLE_NEWLINE_AUTO_RETURN;
-      if (SetConsoleMode(conin, in)) {
+      int in_ok = SetConsoleMode(conin, in);
+      if (!in_ok) {
+        // Legacy consoles without VT input support still emit raw INPUT_RECORDs
+        // that `internal/win32.RecordEncoder` translates into VT bytes.
+        in &= ~(DWORD)ENABLE_VIRTUAL_TERMINAL_INPUT;
+        in_ok = SetConsoleMode(conin, in);
+      }
+      if (in_ok) {
         if (SetConsoleMode(conout, out)) {
           is_raw = 1;
           rc = 0;
