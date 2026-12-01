@@ -171,7 +171,80 @@ static int write_all(HANDLE h, const void *p, size_t n) {
 }
 
 static int write_out(const void *p, size_t n) { return write_all(out_pipe, p, n); }
-static int write_terminal(const void *p, size_t n) { return write_all(conout, p, n); }
+
+// Pending incomplete UTF-8 sequence split across consecutive WRITE frames
+// (only touched by command_thread).
+static uint8_t utf8_pending[4];
+static size_t utf8_pending_len = 0;
+
+static size_t utf8_seq_len(uint8_t b0) {
+  if ((b0 & 0x80u) == 0u) return 1;
+  if ((b0 & 0xe0u) == 0xc0u) return 2;
+  if ((b0 & 0xf0u) == 0xe0u) return 3;
+  if ((b0 & 0xf8u) == 0xf0u) return 4;
+  return 1;
+}
+
+static int write_console_all(const WCHAR *w, DWORD wlen) {
+  while (wlen > 0) {
+    DWORD written = 0;
+    if (!WriteConsoleW(conout, w, wlen, &written, NULL)) return -1;
+    w += written;
+    wlen -= written;
+  }
+  return 0;
+}
+
+static int write_utf8_chunk(const uint8_t *bytes, size_t len) {
+  WCHAR wbuf[1024];
+  int wlen = MultiByteToWideChar(CP_UTF8, 0, (const char *)bytes, (int)len, wbuf,
+                                 (int)(sizeof wbuf / sizeof wbuf[0]));
+  if (wlen <= 0) return -1;
+  return write_console_all(wbuf, (DWORD)wlen);
+}
+
+// Convert UTF-8 to UTF-16 and write via WriteConsoleW so non-ASCII text works
+// regardless of the active Windows console output code page (e.g. CP 936).
+static int write_terminal(const void *p, size_t n) {
+  const uint8_t *src = p;
+  if (utf8_pending_len > 0) {
+    size_t need = utf8_seq_len(utf8_pending[0]);
+    while (n > 0 && utf8_pending_len < need && (src[0] & 0xc0u) == 0x80u) {
+      utf8_pending[utf8_pending_len++] = *src++;
+      n--;
+    }
+    if (utf8_pending_len == need || (n > 0 && (src[0] & 0xc0u) != 0x80u)) {
+      size_t flush_len = utf8_pending_len;
+      utf8_pending_len = 0;
+      if (write_utf8_chunk(utf8_pending, flush_len) < 0) return -1;
+    } else {
+      return 0;
+    }
+  }
+  while (n > 0) {
+    size_t take = n > 1024 ? 1024 : n;
+    size_t tail = take;
+    while (tail > 0 && (take - tail) < 3 && (src[tail - 1] & 0xc0u) == 0x80u) {
+      tail--;
+    }
+    if (tail > 0) {
+      size_t lead = tail - 1;
+      size_t need = utf8_seq_len(src[lead]);
+      if (need > 1 && (take - lead) < need) {
+        take = lead;
+      }
+    }
+    if (take == 0) {
+      for (size_t i = 0; i < n; i++) utf8_pending[i] = src[i];
+      utf8_pending_len = n;
+      break;
+    }
+    if (write_utf8_chunk(src, take) < 0) return -1;
+    src += take;
+    n -= take;
+  }
+  return 0;
+}
 
 static int report_failure(const char *what) {
   char msg[256];
@@ -245,6 +318,10 @@ static DWORD WINAPI command_thread(LPVOID arg) {
     if (!ReadFile(in_pipe, cmd_buf + cmd_len, (DWORD)(sizeof cmd_buf - cmd_len), &k, NULL) || k == 0) break;
     cmd_len += k;
     if (handle_commands() < 0) break;
+  }
+  if (utf8_pending_len > 0) {
+    write_utf8_chunk(utf8_pending, utf8_pending_len);
+    utf8_pending_len = 0;
   }
   restore();
   ExitProcess(0);
