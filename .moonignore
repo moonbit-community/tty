@@ -1,0 +1,16 @@
+# What `moon package` / `moon publish` ship to mooncakes.io: the module
+# sources, the generated interfaces and the README only.
+#
+# A `.moonignore` replaces the root `.gitignore` for packaging instead of
+# adding to it, so anything that must stay out is repeated here even when it is
+# already gitignored. Patterns are gitignore-anchored: a bare `sidecar/` would
+# also drop `internal/sidecar/`, which the wasm backend needs at compile time.
+#
+# See docs/plans/2026-12-02-published-package-contents.md.
+/docs/
+/examples/
+/tests/
+/sidecar/
+/scripts/
+/AGENTS.md
+/moon.work
