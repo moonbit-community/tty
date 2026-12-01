@@ -14,13 +14,6 @@ pub(all) enum Frame {
 }
 
 ///|
-/// The sidecar sent something we cannot make sense of.
-#derive(Debug)
-pub suberror ProtocolError {
-  ProtocolError(String)
-}
-
-///|
 const TAG_SET_RAW : Byte = 0x01
 
 ///|
@@ -112,7 +105,7 @@ async fn Connection::fill(self : Connection, needed : Int32) -> Bool {
       if self.len == 0 {
         return false
       }
-      raise ProtocolError("sidecar closed in the middle of a frame")
+      raise UnexpectedEof
     }
     self.len += n
   }
@@ -131,15 +124,13 @@ fn Connection::consume(self : Connection, count : Int32) -> Unit {
 pub async fn Connection::read_frame(self : Connection) -> Frame? {
   guard self.fill(HEADER_SIZE) else { return None }
   guard self.buf[:HEADER_SIZE] is [u8be(tag), u32le(len)] else {
-    raise ProtocolError("malformed sidecar frame header")
+    abort("fill(HEADER_SIZE) guarantees a 5-byte frame header")
   }
   if len > MAX_PAYLOAD.reinterpret_as_uint() {
-    raise ProtocolError("sidecar frame length \{len} out of range")
+    raise FrameTooLarge(len)
   }
   let len = len.reinterpret_as_int()
-  guard self.fill(HEADER_SIZE + len) else {
-    raise ProtocolError("sidecar closed in the middle of a frame")
-  }
+  guard self.fill(HEADER_SIZE + len) else { raise UnexpectedEof }
   let payload = Bytes::from_array(self.buf[HEADER_SIZE:HEADER_SIZE + len])
   self.consume(HEADER_SIZE + len)
   match (tag, payload[:]) {
@@ -151,17 +142,15 @@ pub async fn Connection::read_frame(self : Connection) -> Frame? {
           cols=cols.reinterpret_as_int(),
         ),
       )
-    (TAG_HELLO, _) => raise ProtocolError("malformed hello frame")
     (TAG_INPUT, _) => Some(Input(payload))
     (TAG_RECORD, _) if len == RECORD_SIZE => Some(Record(payload))
-    (TAG_RECORD, _) => raise ProtocolError("record frame of \{len} bytes")
     (TAG_RESIZE, [u16le(rows), u16le(cols)]) =>
       Some(
         Resize(rows=rows.reinterpret_as_int(), cols=cols.reinterpret_as_int()),
       )
-    (TAG_RESIZE, _) => raise ProtocolError("malformed resize frame")
     (TAG_ERROR, _) => Some(Error(@utf8.decode_lossy(payload)))
-    (tag, _) => raise ProtocolError("unknown sidecar frame tag \{tag}")
+    (TAG_HELLO | TAG_RECORD | TAG_RESIZE, _) => raise MalformedFrame(tag~)
+    (tag, _) => raise UnknownTag(tag)
   }
 }
 
@@ -177,9 +166,7 @@ async fn Connection::send(
   buf.write_bytesview(payload)
   let frame = buf.contents()
   self.send_lock.with_lock(() => {
-    guard !self.broken else {
-      raise ProtocolError("sidecar connection broken by an earlier failed send")
-    }
+    guard !self.broken else { raise ConnectionBroken }
     @async.protect_from_cancel(() => {
       errdefer self.mark_broken()
       self.writer.write(frame)

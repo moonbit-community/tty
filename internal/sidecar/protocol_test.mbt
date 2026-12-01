@@ -81,7 +81,7 @@ async test "eof and truncated frames" {
   with_fake_sidecar((conn, events, _) => {
     events.write(b"\x81\x05\x00\x00\x00ab")
     events.close()
-    expect_protocol_error(conn)
+    debug_inspect(expect_sidecar_error(conn), content="UnexpectedEof")
   })
   with_fake_sidecar((conn, events, _) => {
     events.close()
@@ -93,7 +93,15 @@ async test "eof and truncated frames" {
 async test "unknown tag is rejected" {
   with_fake_sidecar((conn, events, _) => {
     events.write(b"\x7f\x00\x00\x00\x00")
-    expect_protocol_error(conn)
+    debug_inspect(expect_sidecar_error(conn), content="UnknownTag(127)")
+  })
+}
+
+///|
+async test "oversized frame is rejected" {
+  with_fake_sidecar((conn, events, _) => {
+    events.write(b"\x81\x01\x00\x10\x00")
+    debug_inspect(expect_sidecar_error(conn), content="FrameTooLarge(1048577)")
   })
 }
 
@@ -104,14 +112,14 @@ async test "a failed send poisons the connection" {
   with_fake_sidecar((conn, _, commands) => {
     commands.close()
     try conn.set_raw(true) catch {
-      @sidecar.ProtocolError(_) => fail("the first failure is the OS error")
+      @sidecar.SidecarError::_ => fail("the first failure is the OS error")
       _ => ()
     } noraise {
       _ => fail("expected the send to fail without a reader")
     }
     try conn.set_raw(false) catch {
-      @sidecar.ProtocolError(_) => ()
-      error => fail("expected a protocol error, got \{Repr(error)}")
+      @sidecar.ConnectionBroken => ()
+      error => fail("expected ConnectionBroken, got \{Repr(error)}")
     } noraise {
       _ => fail("expected the connection to be poisoned")
     }
@@ -122,24 +130,26 @@ async test "a failed send poisons the connection" {
 async test "fixed-size frames must have their exact size" {
   with_fake_sidecar((conn, events, _) => {
     events.write(b"\x84\x02\x00\x00\x00ab")
-    expect_protocol_error(conn)
+    debug_inspect(expect_sidecar_error(conn), content="MalformedFrame(tag=132)")
   })
   with_fake_sidecar((conn, events, _) => {
     events.write(b"\x82\x05\x00\x00\x00\x18\x00\x50\x00\x00")
-    expect_protocol_error(conn)
+    debug_inspect(expect_sidecar_error(conn), content="MalformedFrame(tag=130)")
   })
   with_fake_sidecar((conn, events, _) => {
     events.write(b"\x80\x09\x00\x00\x00\x01\x00\x00\x00\x18\x00\x50\x00\x07")
-    expect_protocol_error(conn)
+    debug_inspect(expect_sidecar_error(conn), content="MalformedFrame(tag=128)")
   })
 }
 
 ///|
-async fn expect_protocol_error(conn : @sidecar.Connection) -> Unit {
+async fn expect_sidecar_error(
+  conn : @sidecar.Connection,
+) -> @sidecar.SidecarError {
   try conn.read_frame() catch {
-    @sidecar.ProtocolError(_) => ()
+    @sidecar.SidecarError::_ as error => error
     e => raise e
   } noraise {
-    frame => fail("expected a protocol error, got \{Repr(frame)}")
+    frame => fail("expected a sidecar error, got \{Repr(frame)}")
   }
 }

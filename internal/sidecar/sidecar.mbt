@@ -6,10 +6,17 @@
 pub suberror Resized
 
 ///|
-/// The sidecar reported an error of its own.
+/// Failure communicating with or reported by the sidecar process.
 #derive(Debug)
 pub suberror SidecarError {
-  SidecarError(String)
+  RemoteError(String)
+  UnsupportedVersion(Int32)
+  MissingHello
+  ConnectionBroken
+  UnexpectedEof
+  MalformedFrame(tag~ : UInt32)
+  UnknownTag(UInt32)
+  FrameTooLarge(UInt32)
 }
 
 ///|
@@ -85,15 +92,12 @@ pub async fn spawn(
   }
   match conn.read_frame() {
     Some(Hello(version~, rows~, cols~)) => {
-      guard version == 1 else {
-        raise ProtocolError("unsupported sidecar protocol version \{version}")
-      }
+      guard version == 1 else { raise UnsupportedVersion(version) }
       sidecar.rows = rows
       sidecar.cols = cols
     }
-    Some(Error(message)) => raise SidecarError(message)
-    Some(_) => raise ProtocolError("sidecar did not start with a hello frame")
-    None => raise ProtocolError("sidecar exited before saying hello")
+    Some(Error(message)) => raise RemoteError(message)
+    _ => raise MissingHello
   }
   sidecar
 }
@@ -228,7 +232,7 @@ pub impl @async/io.Reader for Sidecar with fn _direct_read(
       // `pending` empty and the loop reads the next frame.
       Record(record) => self.pending = self.records.encode(record)[:]
       Resize(..) => raise Resized
-      Error(message) => raise SidecarError(message)
+      Error(message) => raise RemoteError(message)
       Hello(..) => ()
     }
   }
