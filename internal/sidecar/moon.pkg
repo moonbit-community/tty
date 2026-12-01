@@ -5,6 +5,7 @@ import {
   "moonbitlang/async/os_error",
   "moonbitlang/async/process" @async/process,
   "moonbitlang/core/buffer",
+  "moonbitlang/core/compress/flate",
   "moonbitlang/core/debug",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
@@ -18,3 +19,7 @@ import {
 } for "test"
 
 formatter(ignore: [ "sidecars.generated.mbt" ])
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/compress/flate" ],
+)
