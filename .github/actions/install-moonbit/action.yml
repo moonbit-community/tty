@@ -1,0 +1,45 @@
+name: install moonbit
+description: >-
+  Install the MoonBit toolchain named by the repository `.moonbit-version` file
+  and fail when the installed `moonc` does not match it.
+
+# The install has to be split per platform because `powershell.ps1` only runs
+# under pwsh. Keep the assertion next to the install: the installers already
+# fail on a build that is not downloadable, but an empty pin silently falls back
+# to `latest` through `version=${ARGUMENTS[0]:-latest}`, and a `moonc` from
+# elsewhere on PATH would be used without complaint.
+runs:
+  using: composite
+  steps:
+    - name: Install MoonBit
+      if: runner.os != 'Windows'
+      shell: bash
+      run: |
+        export MOON_HOME="${MOON_HOME:-$HOME/.moon}"
+        version="$(tr -d '[:space:]' < .moonbit-version)"
+        curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$version"
+        echo "$MOON_HOME/bin" >> "$GITHUB_PATH"
+        echo "MOON_HOME=$MOON_HOME" >> "$GITHUB_ENV"
+        installed="$("$MOON_HOME/bin/moonc" -v | awk '{print $1}')"
+        if [ "${installed#v}" != "$version" ]; then
+          echo "installed moonc is '$installed' but .moonbit-version pins '$version'" >&2
+          exit 1
+        fi
+
+    - name: Install MoonBit
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+        if (-not $env:MOON_HOME) {
+          $env:MOON_HOME = Join-Path $HOME '.moon'
+        }
+        $env:MOONBIT_INSTALL_VERSION = (Get-Content .moonbit-version -Raw).Trim()
+        irm https://cli.moonbitlang.com/install/powershell.ps1 | iex
+        "$env:MOON_HOME\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+        "MOON_HOME=$env:MOON_HOME" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+        $installed = ((& "$env:MOON_HOME\bin\moonc.exe" -v) -split '\s+' | Select-Object -First 1) -replace '^v', ''
+        if ($installed -ne $env:MOONBIT_INSTALL_VERSION) {
+          Write-Error "installed moonc is '$installed' but .moonbit-version pins '$($env:MOONBIT_INSTALL_VERSION)'"
+          exit 1
+        }
