@@ -22,10 +22,17 @@ the terminal is usable again even after the parent was killed.
 2. The executable embedded in `internal/sidecar/sidecars.generated.mbt`
    for the running `<os>-<arch>` (`macos-arm64`, `linux-x86_64`, ...),
    written to a temporary directory, started, and deleted again. The
-   `sidecars` GitHub workflow rebuilds the binaries whenever this directory
-   changes on `main` and commits the regenerated file back.
+   `sidecars` GitHub workflow cross-compiles all supported targets with
+   `zig cc` via `scripts/ci_sidecars.mbtx` whenever this directory changes
+   on `main` and commits the regenerated file back.
 
-Build a standalone sidecar with any C compiler:
+To regenerate all embedded sidecar executables locally (requires `zig`):
+
+```sh
+moon run --target native scripts/ci_sidecars.mbtx
+```
+
+Or build a standalone sidecar for the current host with any C compiler:
 
 ```sh
 cc -O2 -Wall -o sidecar/sidecar sidecar/sidecar.c      # Unix
