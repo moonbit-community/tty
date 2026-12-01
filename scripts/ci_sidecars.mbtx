@@ -41,8 +41,8 @@ priv struct Target {
 ///|
 /// Supported embedded sidecar targets in deterministic sorted key order.
 let targets : Array[Target] = [
-  { key: "linux-arm64", zig_target: "aarch64-linux-musl", exe_suffix: "" },
-  { key: "linux-x86_64", zig_target: "x86_64-linux-musl", exe_suffix: "" },
+  { key: "linux-arm64", zig_target: "aarch64-linux-gnu.2.17", exe_suffix: "" },
+  { key: "linux-x86_64", zig_target: "x86_64-linux-gnu.2.17", exe_suffix: "" },
   { key: "macos-arm64", zig_target: "aarch64-macos.11.0", exe_suffix: "" },
   { key: "macos-x86_64", zig_target: "x86_64-macos.11.0", exe_suffix: "" },
   {
