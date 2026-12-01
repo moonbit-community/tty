@@ -212,6 +212,23 @@ into library packages.
 `examples/input` is an event logger. It should print decoded terminal events as
 they arrive rather than growing into a line editor.
 
+### Published package
+
+The mooncakes.io package carries the module sources, the generated interfaces
+and `README.md` only. The root `.moonignore` excludes `docs/`, `examples/`,
+`tests/`, `sidecar/`, `scripts/`, `AGENTS.md` and `moon.work`, because none of
+them is compiled by a consumer: `sidecar/sidecar.c` is a build input of this
+repository, not a native stub, and the executables a wasm build needs are
+already embedded in `internal/sidecar/sidecars.generated.mbt`. `moon.mod`
+`exclude` / `include` are not usable for this - current toolchains refuse to
+load a manifest that carries them - and `.moonignore` replaces the root
+`.gitignore` for packaging, so its patterns have to repeat anything that still
+must stay out and are anchored (`/sidecar/`, not `sidecar/`). The filter and
+the measurements behind it are recorded in
+`docs/plans/2026-12-02-published-package-contents.md`; keep the root
+`moon.pkg` import list and that file in step, since a new package directory is
+published by default.
+
 ## Cross-Platform Model
 
 Unix platforms generally use file descriptors and termios state. Windows may

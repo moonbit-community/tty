@@ -116,11 +116,19 @@
   to date with the current `sidecar/` sources (the `sidecars` workflow also
   regenerates and commits it to `main` whenever `sidecar/` changes).
   `TTY_SIDECAR` is only an override for tests and development.
+- The published zip is filtered by the root `.moonignore`, not by `moon.mod`
+  (`exclude` / `include` there are a load error now). It ships the module
+  sources, generated interfaces and `README.md`; `docs/`, `examples/`,
+  `tests/`, `sidecar/`, `scripts/`, `AGENTS.md` and `moon.work` stay out. A
+  `.moonignore` replaces the root `.gitignore` for packaging instead of adding
+  to it, and its patterns are gitignore-anchored, so `/sidecar/` is not
+  `sidecar/` - see `docs/plans/2026-12-02-published-package-contents.md`.
 - Before publishing, run:
   - `moon fmt`
   - `moon info`
   - `moon check`
   - `moon check --target native`
+  - `moon package --list` and confirm no excluded path reappeared
   - `git diff --check`
 - After the version bump PR is merged, fetch `origin/main` and confirm
   `moon.mod` contains the release version.
