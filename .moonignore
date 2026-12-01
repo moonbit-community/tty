@@ -14,3 +14,6 @@
 /scripts/
 /AGENTS.md
 /moon.work
+
+# CI pins the toolchain here; nothing builds from it in the published package.
+/.moonbit-version

@@ -96,6 +96,9 @@
   - `moon info`
 - Review any generated `.mbti` diff after `moon info`. Treat `.mbti` changes as
   public API changes, not formatting churn.
+- If CI fails in `Check the pinned toolchain`, the installer did not provide the
+  build named by `.moonbit-version`. Fix the pin or wait for the CDN instead of
+  reverting the workflow to `latest`.
 - For demo-only changes under `examples/*`, run `moon check <examples-path>`
   when that command is available and record manual terminal validation if
   behavior depends on a real tty.
@@ -112,6 +115,12 @@
   `moon run --target native scripts/ci_sidecars.mbtx` to refresh
   `internal/sidecar/sidecars.generated.mbt` so `tests/` and regular `CI`
   exercise the updated embedded binaries directly.
+- Every workflow installs the toolchain pinned by the root `.moonbit-version`
+  file. It holds a `moonc` version such as `1.0.0-rc1+3c0520448` with no
+  leading `v`, because that is the identifier `cli.moonbitlang.com` serves; the
+  `moon` date-version (`0.1.20261126`) is not downloadable and returns 403.
+  Bump the file in its own PR after `moon upgrade`, together with `moon fmt`,
+  `moon info` and a sidecar regeneration, and move every workflow at once.
 - Before publishing, make sure `internal/sidecar/sidecars.generated.mbt` is up
   to date with the current `sidecar/` sources (the `sidecars` workflow also
   regenerates and commits it to `main` whenever `sidecar/` changes).

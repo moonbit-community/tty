@@ -51,7 +51,8 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          version="$(tr -d '[:space:]' < .moonbit-version)"
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$version"
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
           echo "MOON_HOME=$HOME/.moon" >> "$GITHUB_ENV"
 
@@ -60,9 +61,33 @@ jobs:
         shell: pwsh
         run: |
           Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
+          $env:MOONBIT_INSTALL_VERSION = (Get-Content .moonbit-version -Raw).Trim()
           irm https://cli.moonbitlang.com/install/powershell.ps1 | iex
           "$env:USERPROFILE\.moon\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           "MOON_HOME=$env:USERPROFILE\.moon" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Check the pinned toolchain
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          expected="$(tr -d '[:space:]' < .moonbit-version)"
+          actual="$(moonc -v | awk '{print $1}')"
+          actual="${actual#v}"
+          if [ "$actual" != "$expected" ]; then
+            echo "installed moonc is '$actual' but .moonbit-version pins '$expected'" >&2
+            exit 1
+          fi
+
+      - name: Check the pinned toolchain
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $expected = (Get-Content .moonbit-version -Raw).Trim()
+          $actual = ((moonc -v) -split '\s+' | Select-Object -First 1) -replace '^v', ''
+          if ($actual -ne $expected) {
+            Write-Error "installed moonc is '$actual' but .moonbit-version pins '$expected'"
+            exit 1
+          }
 
       - name: Show MoonBit version
         run: moon version --all

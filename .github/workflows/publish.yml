@@ -18,8 +18,19 @@ jobs:
 
       - name: Install MoonBit
         run: |
-          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          version="$(tr -d '[:space:]' < .moonbit-version)"
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$version"
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Check the pinned toolchain
+        run: |
+          expected="$(tr -d '[:space:]' < .moonbit-version)"
+          actual="$(moonc -v | awk '{print $1}')"
+          actual="${actual#v}"
+          if [ "$actual" != "$expected" ]; then
+            echo "installed moonc is '$actual' but .moonbit-version pins '$expected'" >&2
+            exit 1
+          fi
 
       - name: MoonBit version
         run: moon version --all
