@@ -17,3 +17,7 @@
 
 # CI pins the toolchain here; nothing builds from it in the published package.
 /.moonbit-version
+
+# The Zig that embeds the sidecars is pinned here for CI and contributors;
+# the published package ships the embedded executables, not the compiler.
+/.zig-version
