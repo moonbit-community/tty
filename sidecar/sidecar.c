@@ -13,14 +13,9 @@
 // terminal is simply not read while the queue is large.
 #include <stddef.h>
 #include <stdint.h>
-#if !defined(_WIN32) || !defined(SIDECAR_NO_CRT)
-#include <stdio.h>
-#include <string.h>
-#endif
 
 #ifdef _WIN32
 #include <windows.h>
-#ifdef SIDECAR_NO_CRT
 static size_t sidecar_strlen(const char *s) {
   size_t n = 0;
   while (s[n]) n++;
@@ -52,12 +47,13 @@ static void format_win_error(char *buf, size_t cap, const char *what, unsigned l
 }
 #define strlen sidecar_strlen
 #define memmove sidecar_memmove
-#endif
 #else
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/ioctl.h>
 #include <sys/select.h>
 #include <termios.h>
@@ -179,11 +175,7 @@ static int write_terminal(const void *p, size_t n) { return write_all(conout, p,
 
 static int report_failure(const char *what) {
   char msg[256];
-#ifdef SIDECAR_NO_CRT
   format_win_error(msg, sizeof msg, what, (unsigned long)GetLastError());
-#else
-  snprintf(msg, sizeof msg, "%s failed with error %lu", what, (unsigned long)GetLastError());
-#endif
   return send_error(msg);
 }
 
@@ -298,15 +290,9 @@ static int sidecar_win_main(void) {
   return 0;
 }
 
-#ifdef SIDECAR_NO_CRT
 void mainCRTStartup(void) {
   ExitProcess((UINT)sidecar_win_main());
 }
-#else
-int main(void) {
-  return sidecar_win_main();
-}
-#endif
 
 #else
 // ===== Unix =====

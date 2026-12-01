@@ -32,11 +32,16 @@ To regenerate all embedded sidecar executables locally (requires `zig`):
 moon run --target native scripts/ci_sidecars.mbtx
 ```
 
-Or build a standalone sidecar for the current host with any C compiler:
+PTY integration tests in `tests/` exercise the embedded sidecars by default, so
+changes to `sidecar/sidecar.c` should regenerate
+`internal/sidecar/sidecars.generated.mbt` before testing or opening a PR.
+
+Or build a standalone sidecar for a single host:
 
 ```sh
-cc -O2 -Wall -o sidecar/sidecar sidecar/sidecar.c      # Unix
-cl /O2 /Fe:sidecar.exe sidecar\sidecar.c               # Windows
+cc -O2 -Wall -o sidecar/sidecar sidecar/sidecar.c                       # Unix
+zig cc -target x86_64-windows-gnu -Os -Wall -fno-builtin -c -o sidecar.o sidecar/sidecar.c && \
+  zig cc -target x86_64-windows-gnu -nostdlib -s -Wl,-e,mainCRTStartup -Wl,--subsystem,console -o sidecar.exe sidecar.o -lkernel32  # Windows (no CRT)
 ```
 
 ## Protocol

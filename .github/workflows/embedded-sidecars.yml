@@ -1,11 +1,9 @@
 name: embedded sidecars
 
-# Runs the wasm pty tests in tests/ against the sidecar executables embedded in
-# internal/sidecar/sidecars.generated.mbt, covering all five `<os>-<arch>`
-# platforms across four runners (macOS runs both arm64 and Rosetta x86_64 on
-# one runner). Regular CI tests freshly compiled host sidecars instead. The
-# sidecars workflow pushes a regenerated table with a deploy key, so that push
-# triggers this workflow too.
+# Runs the wasm pty tests in tests/ against the embedded sidecar executables
+# on the two architectures not covered by regular CI (`linux-arm64` and
+# `macos-x86_64` under Rosetta). Regular CI already exercises the embedded
+# `linux-x86_64`, `macos-arm64`, and `windows-x86_64` sidecars.
 
 on:
   pull_request:
@@ -25,98 +23,38 @@ permissions:
 
 jobs:
   test:
-    name: ${{ matrix.name }}
+    name: ${{ matrix.key }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: linux-x86_64
-            key: linux-x86_64
-            os: ubuntu-latest
-          - name: linux-arm64
-            key: linux-arm64
+          - key: linux-arm64
             os: ubuntu-24.04-arm
-          # Runs native macos-arm64 first, then macos-x86_64 under Rosetta on
-          # the same runner so PRs do not queue a second macOS runner.
-          - name: macos (arm64 + x86_64)
-            key: macos-arm64
+          # MoonBit has no Intel macOS toolchain, so this job runs on arm64
+          # and exercises the embedded macos-x86_64 sidecar under Rosetta.
+          - key: macos-x86_64
             os: macos-latest
             rosetta: true
-          - name: windows-x86_64
-            key: windows-x86_64
-            os: windows-latest
-    env:
-      TTY_TEST_SIDECAR: embedded
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # The test harness is still a native program built on the host.
-      - name: Setup MSVC
-        if: runner.os == 'Windows'
-        uses: ilammy/msvc-dev-cmd@v1
-
-      - name: Configure Windows C compiler
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: '"MOON_CC=cl.exe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append'
-
       - name: Install MoonBit
-        if: runner.os != 'Windows'
         shell: bash
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
           echo "MOON_HOME=$HOME/.moon" >> "$GITHUB_ENV"
 
-      - name: Install MoonBit
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
-          irm https://cli.moonbitlang.com/install/powershell.ps1 | iex
-          "$env:USERPROFILE\.moon\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-          "MOON_HOME=$env:USERPROFILE\.moon" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-
       - name: Show MoonBit version
         run: moon version --all
-
-      - name: Update package registry
-        run: moon update
-
-      # `platform_key` in internal/sidecar/locate.mbt picks the embedded
-      # executable from `uname -m` (Unix) or PROCESSOR_ARCHITECTURE
-      # (Windows); make sure the runner matches the expected platform key.
-      - name: Check the runner platform
-        shell: bash
-        run: |
-          case "$(uname -s)" in
-            Linux) os=linux ;;
-            Darwin) os=macos ;;
-            MINGW*|MSYS*) os=windows ;;
-            *) os=unknown ;;
-          esac
-          if [ "$os" = windows ]; then
-            arch=$([ "$PROCESSOR_ARCHITECTURE" = ARM64 ] && echo arm64 || echo x86_64)
-          else
-            case "$(uname -m)" in
-              aarch64|arm64) arch=arm64 ;;
-              x86_64|amd64) arch=x86_64 ;;
-              *) arch="$(uname -m)" ;;
-            esac
-          fi
-          echo "runner platform: $os-$arch"
-          test "$os-$arch" = "${{ matrix.key }}"
-
-      - name: Run the wasm pty tests against the embedded sidecar
-        run: moon test tests --filter '*wasm*' --deny-warn
 
       # `platform_key` reads the architecture from `uname -m`, so answering
       # x86_64 makes `Tty::open()` write out the embedded macos-x86_64
       # sidecar, which Rosetta then runs.
-      - name: Run the wasm pty tests against the embedded macos-x86_64 sidecar (Rosetta)
+      - name: Emulate x86_64
         if: matrix.rosetta
         shell: bash
         run: |
@@ -127,6 +65,26 @@ jobs:
             'if [ "$1" = -m ]; then echo x86_64; else exec /usr/bin/uname "$@"; fi' \
             > "$shim/uname"
           chmod +x "$shim/uname"
-          export PATH="$shim:$PATH"
-          test "$(uname -m)" = "x86_64"
-          moon test tests --filter '*wasm*' --deny-warn
+          echo "$shim" >> "$GITHUB_PATH"
+
+      - name: Update package registry
+        run: moon update
+
+      - name: Check the runner platform
+        shell: bash
+        run: |
+          case "$(uname -s)" in
+            Linux) os=linux ;;
+            Darwin) os=macos ;;
+            *) os=unknown ;;
+          esac
+          case "$(uname -m)" in
+            aarch64|arm64) arch=arm64 ;;
+            x86_64|amd64) arch=x86_64 ;;
+            *) arch="$(uname -m)" ;;
+          esac
+          echo "runner platform: $os-$arch"
+          test "$os-$arch" = "${{ matrix.key }}"
+
+      - name: Run the wasm pty tests against the embedded sidecar
+        run: moon test tests --filter '*wasm*' --deny-warn
