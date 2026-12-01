@@ -126,7 +126,6 @@ async fn build_with_zig(entries : Array[(String, Bytes)]) -> Unit {
         "cc",
         "-target",
         target.zig_target,
-        "-DSIDECAR_NO_CRT",
         "-Os",
         "-Wall",
         "-fno-builtin",

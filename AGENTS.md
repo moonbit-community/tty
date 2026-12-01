@@ -108,9 +108,13 @@
   `codex/bump-version-0.2.3`.
 - Commit the version bump as `chore: bump version to X.Y.Z` and open a PR titled
   `[codex] chore: bump version to X.Y.Z`.
-- Before publishing, make sure the `sidecars` workflow has run for the
-  current `sidecar/` sources: it commits `internal/sidecar/sidecars.generated.mbt`
-  to `main` by itself, so the release commit must come after that commit.
+- When modifying `sidecar/sidecar.c`, run
+  `moon run --target native scripts/ci_sidecars.mbtx` to refresh
+  `internal/sidecar/sidecars.generated.mbt` so `tests/` and regular `CI`
+  exercise the updated embedded binaries directly.
+- Before publishing, make sure `internal/sidecar/sidecars.generated.mbt` is up
+  to date with the current `sidecar/` sources (the `sidecars` workflow also
+  regenerates and commits it to `main` whenever `sidecar/` changes).
   `TTY_SIDECAR` is only an override for tests and development.
 - Before publishing, run:
   - `moon fmt`
