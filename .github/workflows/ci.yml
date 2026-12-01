@@ -48,33 +48,7 @@ jobs:
         run: '"MOON_CC=cl.exe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append'
 
       - name: Install MoonBit
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          version="$(tr -d '[:space:]' < .moonbit-version)"
-          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$version"
-          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-          echo "MOON_HOME=$HOME/.moon" >> "$GITHUB_ENV"
-          installed="$("$HOME/.moon/bin/moonc" -v | awk '{print $1}')"
-          if [ "${installed#v}" != "$version" ]; then
-            echo "installed moonc is '$installed' but .moonbit-version pins '$version'" >&2
-            exit 1
-          fi
-
-      - name: Install MoonBit
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          Set-ExecutionPolicy RemoteSigned -Scope CurrentUser -Force
-          $env:MOONBIT_INSTALL_VERSION = (Get-Content .moonbit-version -Raw).Trim()
-          irm https://cli.moonbitlang.com/install/powershell.ps1 | iex
-          "$env:USERPROFILE\.moon\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-          "MOON_HOME=$env:USERPROFILE\.moon" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          $installed = ((& "$env:USERPROFILE\.moon\bin\moonc.exe" -v) -split '\s+' | Select-Object -First 1) -replace '^v', ''
-          if ($installed -ne $env:MOONBIT_INSTALL_VERSION) {
-            Write-Error "installed moonc is '$installed' but .moonbit-version pins '$($env:MOONBIT_INSTALL_VERSION)'"
-            exit 1
-          }
+        uses: ./.github/actions/install-moonbit
 
       - name: Show MoonBit version
         run: moon version --all

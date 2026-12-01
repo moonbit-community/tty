@@ -10,12 +10,14 @@ on:
     paths:
       - internal/sidecar/**
       - .github/workflows/embedded-sidecars.yml
+      - .github/actions/install-moonbit/**
   push:
     branches:
       - main
     paths:
       - internal/sidecar/**
       - .github/workflows/embedded-sidecars.yml
+      - .github/actions/install-moonbit/**
   workflow_dispatch:
 
 permissions:
@@ -35,17 +37,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install MoonBit
-        shell: bash
-        run: |
-          version="$(tr -d '[:space:]' < .moonbit-version)"
-          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$version"
-          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-          echo "MOON_HOME=$HOME/.moon" >> "$GITHUB_ENV"
-          installed="$("$HOME/.moon/bin/moonc" -v | awk '{print $1}')"
-          if [ "${installed#v}" != "$version" ]; then
-            echo "installed moonc is '$installed' but .moonbit-version pins '$version'" >&2
-            exit 1
-          fi
+        uses: ./.github/actions/install-moonbit
 
       - name: Show MoonBit version
         run: moon version --all

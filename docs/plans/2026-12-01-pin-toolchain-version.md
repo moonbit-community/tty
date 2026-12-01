@@ -32,19 +32,24 @@ done
   (`+` encoded as `%2B`, the installer does the encoding itself) returns 206.
   The file therefore stores the bare `moonc` version, no leading `v`.
 - `moonbit-version` was rejected as a name in favor of `.moonbit-version`.
-- The workflow keeps separate `.. != 'Windows'` (bash) and `.. == 'Windows'`
-  (pwsh) `Install MoonBit` steps instead of relying on Git Bash in
-  `windows-latest`. This matches the existing workflow style.
-- The version assertion lives inside `Install MoonBit`, not in a second step.
-  A separate step is easy to omit when a workflow is copied, and then the pin
-  silently stops being checked. The assertion therefore calls the installer's
-  `moonc` by absolute path (`$HOME/.moon/bin/moonc`,
-  `$env:USERPROFILE\.moon\bin\moonc.exe`), since `GITHUB_PATH` only affects
-  later steps.
+- The exact fix went through three shapes, and the history is the argument: a
+  separate `Check the pinned toolchain` step, then the assertion folded into
+  `Install MoonBit`, then the whole install moved into the composite action
+  `.github/actions/install-moonbit`. Inline copies in four workflows could not
+  stay in sync, and a copied workflow silently lost the assertion.
 - The assertion exists because the installers fail loudly on an unavailable
   build but not on a pin that is empty, blank, or an alias such as `latest`: an
   empty `.moonbit-version` makes `version=${ARGUMENTS[0]:-latest}` fall back to
   `latest` with exit status 0.
+- The action has to sit after `actions/checkout`, because it is a local action
+  resolved from the checked-out tree, and it reads `.moonbit-version` relative
+  to the workspace root. Writing `$GITHUB_PATH` and `$GITHUB_ENV` from inside a
+  composite action still applies to the rest of the job.
+- Workflows with a `paths` filter therefore list
+  `.github/actions/install-moonbit/**`; otherwise an action change would not
+  re-run them.
+- `publish.yml` no longer differs from the others: the action always sets
+  `MOON_HOME`, which the publish job did not do before and does not need.
 - Pinning is deliberately landed before the sidecar verification rework so that
   "the embedded sidecars are current" can be checked against a fixed compiler.
   The check itself is planned separately; it will compare inflated executables,
@@ -64,6 +69,7 @@ done
 ## Target files
 
 - `.moonbit-version` (new)
+- `.github/actions/install-moonbit/action.yml` (new)
 - `.github/workflows/ci.yml`
 - `.github/workflows/embedded-sidecars.yml`
 - `.github/workflows/sidecars.yml`
@@ -80,20 +86,26 @@ None. No MoonBit source, package manifest, or `.mbti` file changes.
 
 - Every workflow that installs MoonBit reads the same `.moonbit-version` file;
   no workflow keeps a per-file copy of the version.
+- The install logic and the version assertion exist once, in
+  `.github/actions/install-moonbit`; no workflow inlines an installer call.
 - No workflow installs `latest`. A failed pin fails the job instead of silently
   drifting.
 - The file holds one line, the bare `moonc` version, LF-terminated, no `v`, no
   comments. The installers take it as the first positional argument (Unix) or
   from `MOONBIT_INSTALL_VERSION` (Windows).
-- `Install MoonBit` ends by comparing the `moonc` it installed with the file, so
+- `install-moonbit` ends by comparing the `moonc` it installed with the file, so
   a mismatch is reported as a toolchain problem before any build step runs.
 
 ## Acceptance criteria
 
-- `grep -rn 'install/unix.sh | bash' .github/workflows` finds no unpinned
-  install.
-- A job whose installer produced a different `moonc` fails in
-  `Install MoonBit`, naming `.moonbit-version`.
+- `grep -rn 'cli.moonbitlang.com/install' .github` only matches
+  `.github/actions/install-moonbit/action.yml`.
+- Every workflow that runs MoonBit calls `./.github/actions/install-moonbit`.
+- A job whose installer produced a different `moonc` fails in the action,
+  naming `.moonbit-version`.
+- `.github/workflows/sidecars.yml` and
+  `.github/workflows/embedded-sidecars.yml` list
+  `.github/actions/install-moonbit/**` in both `paths` filters.
 - The published package does not contain `.moonbit-version`.
 - The pinned build reproduces the committed `sidecars.generated.mbt` content for
   the deterministic targets, so the pin does not invalidate the current table.
@@ -134,10 +146,14 @@ imported by any package and is excluded from the published package.
 - All four workflows now pass the pin to the installer and assert the
   installed `moonc` there.
 - The assertion was first committed as a separate `Check the pinned toolchain`
-  step and then folded into `Install MoonBit` so that a copied workflow cannot
-  pick up the install without the assertion.
-- `.moonignore` drops `/.moonbit-version` from the published package, matching
-  the rule that the zip ships sources, generated interfaces and `README.md`.
+  step, then folded into `Install MoonBit`, then the install moved into
+  `.github/actions/install-moonbit`, so the four workflows cannot drift. The
+  assertion calls the installer's `moonc` by absolute path
+  (`$HOME/.moon/bin/moonc`, `$env:USERPROFILE\.moon\bin\moonc.exe`), since
+  `GITHUB_PATH` only affects later steps.
+- `.moonignore` repeats `/.moonbit-version` even though `moon package` already
+  skips dotfiles, following that file's rule that everything which must stay
+  out is listed there.
 - `AGENTS.md` records the identifier format, why the `moon` date-version cannot
   be used, and how to bump the pin.
 - Local validation: the four workflows parse as YAML; the pinned download URLs

@@ -10,6 +10,7 @@ on:
       - sidecar/**
       - scripts/ci_sidecars.mbtx
       - .github/workflows/sidecars.yml
+      - .github/actions/install-moonbit/**
   push:
     branches:
       - main
@@ -17,6 +18,7 @@ on:
       - sidecar/**
       - scripts/ci_sidecars.mbtx
       - .github/workflows/sidecars.yml
+      - .github/actions/install-moonbit/**
   workflow_dispatch:
 
 permissions:
@@ -58,16 +60,7 @@ jobs:
           version: 0.16.0
 
       - name: Install MoonBit
-        run: |
-          version="$(tr -d '[:space:]' < .moonbit-version)"
-          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- "$version"
-          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
-          echo "MOON_HOME=$HOME/.moon" >> "$GITHUB_ENV"
-          installed="$("$HOME/.moon/bin/moonc" -v | awk '{print $1}')"
-          if [ "${installed#v}" != "$version" ]; then
-            echo "installed moonc is '$installed' but .moonbit-version pins '$version'" >&2
-            exit 1
-          fi
+        uses: ./.github/actions/install-moonbit
 
       - name: Cross-compile sidecars and regenerate the embedded table
         run: |
