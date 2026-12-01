@@ -3,7 +3,6 @@ import {
   "moonbitlang/async/fs",
   "moonbitlang/async/process",
   "moonbit-community/pty",
-  "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
 } for "test"
 

@@ -43,40 +43,17 @@ pub let reverse : Bytes = b"\x1b[7m"
 pub let reset_reverse : Bytes = b"\x1b[27m"
 
 ///|
-/// Construct an SGR sequence with one parameter.
-pub fn write_sgr1(buf : @buffer.Buffer, p1 : Int32) -> Unit {
+fn write_sgr1(buf : @buffer.Buffer, p1 : Int32) -> Unit {
   write_csi1(buf, p1, b'm')
 }
 
 ///|
-/// Construct an SGR sequence with one parameter.
-pub fn sgr1(p1 : Int32) -> Bytes {
-  csi1(p1, b'm')
-}
-
-///|
-/// Construct an SGR sequence with three parameters.
-pub fn write_sgr3(
-  buf : @buffer.Buffer,
-  p1 : Int32,
-  p2 : Int32,
-  p3 : Int32,
-) -> Unit {
+fn write_sgr3(buf : @buffer.Buffer, p1 : Int32, p2 : Int32, p3 : Int32) -> Unit {
   write_csi3(buf, p1, p2, p3, b'm')
 }
 
 ///|
-/// Construct an SGR sequence with three parameters.
-pub fn sgr3(p1 : Int32, p2 : Int32, p3 : Int32) -> Bytes {
-  let len1 = count_decimal_digits(p1)
-  let len2 = count_decimal_digits(p2)
-  let len3 = count_decimal_digits(p3)
-  bytes_from_buffer(5 + len1 + len2 + len3, buf => write_sgr3(buf, p1, p2, p3))
-}
-
-///|
-/// Construct an SGR sequence with five parameters.
-pub fn write_sgr5(
+fn write_sgr5(
   buf : @buffer.Buffer,
   p1 : Int32,
   p2 : Int32,
@@ -85,25 +62,6 @@ pub fn write_sgr5(
   p5 : Int32,
 ) -> Unit {
   write_csi5(buf, p1, p2, p3, p4, p5, b'm')
-}
-
-///|
-/// Construct an SGR sequence with five parameters.
-pub fn sgr5(
-  p1 : Int32,
-  p2 : Int32,
-  p3 : Int32,
-  p4 : Int32,
-  p5 : Int32,
-) -> Bytes {
-  let len1 = count_decimal_digits(p1)
-  let len2 = count_decimal_digits(p2)
-  let len3 = count_decimal_digits(p3)
-  let len4 = count_decimal_digits(p4)
-  let len5 = count_decimal_digits(p5)
-  bytes_from_buffer(7 + len1 + len2 + len3 + len4 + len5, buf => {
-    write_sgr5(buf, p1, p2, p3, p4, p5)
-  })
 }
 
 ///|

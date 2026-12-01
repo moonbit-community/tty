@@ -2,7 +2,6 @@
 test "ensure capacity handles zero sized buffer" {
   let events = EventReader::{
     data: FixedArray::make(0, b'\x00'),
-    head: 0,
     read: 0,
     tail: 0,
   }

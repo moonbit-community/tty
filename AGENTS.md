@@ -56,14 +56,17 @@
 
 ## Architecture Facts
 
-- The root `moonbit-community/tty` package owns tty handles and stdio
-  construction. The terminal device itself, raw mode, size and resize live in
-  the sidecar process (`sidecar/`, driven by `internal/sidecar`); the root has
-  no platform FFI for them.
+- The root `moonbit-community/tty` package owns controlling-terminal handles
+  opened via `Tty::open()`. On native targets it uses
+  `moonbitlang/core/async/tty` directly (no native C stubs); on wasm targets
+  the terminal device, raw mode, size, and resize live in the sidecar process
+  (`sidecar/`, driven by `internal/sidecar`).
 - `moonbit-community/tty/internal/vt` emits VT/ANSI byte sequences for root `Tty`
   methods. It does not own an output stream and does not maintain screen state.
-- `moonbit-community/tty/input` decodes host input bytes from an `@io.Reader` into
-  input events. It is not a text editor and should not own a line buffer.
+- `moonbit-community/tty/input` holds public user input event values;
+  `moonbit-community/tty/internal/input` decodes host input bytes from a
+  `ByteReader` into internal terminal stream events. Neither is a text editor
+  or owns a line buffer.
 - `examples/*` packages are demos and manual validation tools. They can exercise
   APIs, but they are not themselves public library API and should not import
   `moonbit-community/tty/internal/vt` directly.

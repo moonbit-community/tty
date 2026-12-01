@@ -32,8 +32,8 @@ struct Tty {
   // Decodes terminal input as VT bytes on every platform.
   reader : @input.EventReader
   pending_input : Array[@public_input.InputEvent]
-  // Serializes output writes so a single `write`/`write_string` call lands on
-  // the terminal atomically with respect to other concurrent writers.
+  // Serializes output writes so a single `write` call lands on the terminal
+  // atomically with respect to other concurrent writers.
   write_lock : @lock.Lock
   // A resize noticed while a request/response query owned the reader; it is
   // reported by the next `read_event`.
@@ -124,7 +124,7 @@ async fn Tty::read_internal_event(
 }
 
 ///|
-/// Write bytes to the terminal output handle.
+/// Write bytes or UTF-8 text to the terminal output handle.
 ///
 /// The write is serialized through an internal lock, so a single call lands on
 /// the terminal atomically even when multiple tasks write concurrently. To make
@@ -132,18 +132,6 @@ async fn Tty::read_internal_event(
 /// `write`.
 pub async fn Tty::write(self : Self, data : &@async/io.Data) -> Unit {
   let bytes = data.binary()
-  self.write_lock.with_lock(() => backend_write(self.backend, bytes[:]))
-}
-
-///|
-/// Write a string to the terminal output handle.
-///
-/// The write is serialized through an internal lock, so a single call lands on
-/// the terminal atomically even when multiple tasks write concurrently. To make
-/// a multi-call sequence atomic, assemble it into one string and issue a single
-/// `write_string`.
-pub async fn Tty::write_string(self : Self, string : String) -> Unit {
-  let bytes = @utf8.encode(string)
   self.write_lock.with_lock(() => backend_write(self.backend, bytes[:]))
 }
 

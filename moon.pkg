@@ -4,7 +4,6 @@ import {
   "moonbitlang/async/io" @async/io,
   "moonbitlang/core/buffer",
   "moonbitlang/core/debug",
-  "moonbitlang/core/encoding/utf8",
   "moonbit-community/tty/color",
   "moonbit-community/tty/input" @public_input,
   "moonbit-community/tty/internal/lock",
@@ -26,6 +25,10 @@ import {
 import {
   "moonbitlang/core/debug",
 } for "test"
+
+import {
+  "moonbitlang/core/encoding/utf8",
+} for "wbtest"
 
 supported_targets = "-all+native+wasm"
 

@@ -53,16 +53,6 @@ pub fn ModifierReport::key_event(
 }
 
 ///|
-pub fn parse_csi_key_report(params : Array[Array[Int32?]]) -> ModifierReport? {
-  match params {
-    [] | [[None | Some(1)]] | [[None | Some(1)], [None]] =>
-      Some(ModifierReport::default())
-    [[None | Some(1)], modifier] => parse_modifier_report(modifier)
-    _ => None
-  }
-}
-
-///|
 pub fn parse_modifier_report(param : Array[Int32?]) -> ModifierReport? {
   let (modifier, kind) = match param {
     [None] => (1, 1)
@@ -122,27 +112,6 @@ fn parse_key_fields(params : Array[Array[Int32?]]) -> KeyFields? {
 }
 
 ///|
-fn key_event_from_parts(
-  code : @public_input.KeyCode,
-  modifiers : @public_input.KeyModifiers,
-  kind : @public_input.KeyEventKind,
-  state : @public_input.KeyEventState,
-  text : String?,
-  shifted_code : @public_input.KeyCode?,
-  base_code : @public_input.KeyCode?,
-) -> @public_input.KeyEvent {
-  @public_input.KeyEvent::new(
-    code,
-    modifiers~,
-    kind~,
-    state~,
-    text?,
-    shifted_code?,
-    base_code?,
-  )
-}
-
-///|
 pub fn parse_key(params : Array[Array[Int32?]]) -> @public_input.KeyEvent? {
   guard parse_key_fields(params) is Some(fields) else { return None }
   guard fields.key_codes.length() <= 3 else { return None }
@@ -160,8 +129,7 @@ pub fn parse_key(params : Array[Array[Int32?]]) -> @public_input.KeyEvent? {
   }
   let modifiers = match fields.modifier_event {
     Some(_) => modifier_report.modifiers
-    None =>
-      modifiers_with_modifier_key(parsed_code.code, modifier_report.modifiers)
+    None => default_modifier_for_key(parsed_code.code)
   }
   let shifted_code = match parse_optional_key_code(fields.key_codes, 1) {
     OptionalKeyCode(code) => code
@@ -186,83 +154,38 @@ pub fn parse_key(params : Array[Array[Int32?]]) -> @public_input.KeyEvent? {
     return None
   }
   Some(
-    key_event_from_parts(
+    @public_input.KeyEvent::new(
       parsed_code.code,
-      modifiers,
-      modifier_report.kind,
-      @public_input.KeyEventState::new(
+      modifiers~,
+      kind=modifier_report.kind,
+      state=@public_input.KeyEventState::new(
         keypad=parsed_code.keypad || modifier_report.state.keypad(),
         caps_lock=modifier_report.state.caps_lock(),
         num_lock=modifier_report.state.num_lock(),
       ),
-      associated_text,
-      shifted_code,
-      base_code,
+      text?=associated_text,
+      shifted_code?,
+      base_code?,
     ),
   )
 }
 
 ///|
-fn modifiers_with_modifier_key(
+fn default_modifier_for_key(
   code : @public_input.KeyCode,
-  modifiers : @public_input.KeyModifiers,
 ) -> @public_input.KeyModifiers {
   match code {
     Modifier(LeftShift | RightShift) =>
-      @public_input.KeyModifiers::new(
-        shift=true,
-        alt=modifiers.alt(),
-        ctrl=modifiers.ctrl(),
-        meta=modifiers.meta(),
-        super_=modifiers.super_(),
-        hyper=modifiers.hyper(),
-      )
-    Modifier(LeftAlt | RightAlt) =>
-      @public_input.KeyModifiers::new(
-        shift=modifiers.shift(),
-        alt=true,
-        ctrl=modifiers.ctrl(),
-        meta=modifiers.meta(),
-        super_=modifiers.super_(),
-        hyper=modifiers.hyper(),
-      )
+      @public_input.KeyModifiers::new(shift=true)
+    Modifier(LeftAlt | RightAlt) => @public_input.KeyModifiers::new(alt=true)
     Modifier(LeftControl | RightControl) =>
-      @public_input.KeyModifiers::new(
-        shift=modifiers.shift(),
-        alt=modifiers.alt(),
-        ctrl=true,
-        meta=modifiers.meta(),
-        super_=modifiers.super_(),
-        hyper=modifiers.hyper(),
-      )
+      @public_input.KeyModifiers::new(ctrl=true)
     Modifier(LeftSuper | RightSuper) =>
-      @public_input.KeyModifiers::new(
-        shift=modifiers.shift(),
-        alt=modifiers.alt(),
-        ctrl=modifiers.ctrl(),
-        meta=modifiers.meta(),
-        super_=true,
-        hyper=modifiers.hyper(),
-      )
+      @public_input.KeyModifiers::new(super_=true)
     Modifier(LeftHyper | RightHyper) =>
-      @public_input.KeyModifiers::new(
-        shift=modifiers.shift(),
-        alt=modifiers.alt(),
-        ctrl=modifiers.ctrl(),
-        meta=modifiers.meta(),
-        super_=modifiers.super_(),
-        hyper=true,
-      )
-    Modifier(LeftMeta | RightMeta) =>
-      @public_input.KeyModifiers::new(
-        shift=modifiers.shift(),
-        alt=modifiers.alt(),
-        ctrl=modifiers.ctrl(),
-        meta=true,
-        super_=modifiers.super_(),
-        hyper=modifiers.hyper(),
-      )
-    _ => modifiers
+      @public_input.KeyModifiers::new(hyper=true)
+    Modifier(LeftMeta | RightMeta) => @public_input.KeyModifiers::new(meta=true)
+    _ => @public_input.KeyModifiers::new()
   }
 }
 
