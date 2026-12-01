@@ -11,12 +11,48 @@
 // VT bytes). Event frames are queued and written as the pipe accepts them, so
 // a parent that is slow to read events never stops command processing; the
 // terminal is simply not read while the queue is large.
+#include <stddef.h>
 #include <stdint.h>
+#if !defined(_WIN32) || !defined(SIDECAR_NO_CRT)
 #include <stdio.h>
 #include <string.h>
+#endif
 
 #ifdef _WIN32
 #include <windows.h>
+#ifdef SIDECAR_NO_CRT
+static size_t sidecar_strlen(const char *s) {
+  size_t n = 0;
+  while (s[n]) n++;
+  return n;
+}
+static void *sidecar_memmove(void *dst, const void *src, size_t n) {
+  uint8_t *d = dst;
+  const uint8_t *s = src;
+  if (d < s) {
+    for (size_t i = 0; i < n; i++) d[i] = s[i];
+  } else {
+    for (size_t i = n; i > 0; i--) d[i - 1] = s[i - 1];
+  }
+  return dst;
+}
+static void format_win_error(char *buf, size_t cap, const char *what, unsigned long err) {
+  size_t n = 0;
+  for (; *what && n + 1 < cap; what++) buf[n++] = *what;
+  const char *mid = " failed with error ";
+  for (; *mid && n + 1 < cap; mid++) buf[n++] = *mid;
+  char digits[24];
+  size_t dn = 0;
+  do {
+    digits[dn++] = (char)('0' + (err % 10));
+    err /= 10;
+  } while (err && dn < sizeof digits);
+  while (dn > 0 && n + 1 < cap) buf[n++] = digits[--dn];
+  buf[n] = '\0';
+}
+#define strlen sidecar_strlen
+#define memmove sidecar_memmove
+#endif
 #else
 #include <errno.h>
 #include <fcntl.h>
@@ -143,7 +179,11 @@ static int write_terminal(const void *p, size_t n) { return write_all(conout, p,
 
 static int report_failure(const char *what) {
   char msg[256];
+#ifdef SIDECAR_NO_CRT
+  format_win_error(msg, sizeof msg, what, (unsigned long)GetLastError());
+#else
   snprintf(msg, sizeof msg, "%s failed with error %lu", what, (unsigned long)GetLastError());
+#endif
   return send_error(msg);
 }
 
@@ -227,7 +267,7 @@ static BOOL WINAPI ctrl_handler(DWORD type) {
   return FALSE;
 }
 
-int main(void) {
+static int sidecar_win_main(void) {
   in_pipe = GetStdHandle(STD_INPUT_HANDLE);
   out_pipe = GetStdHandle(STD_OUTPUT_HANDLE);
   InitializeCriticalSection(&out_cs);
@@ -257,6 +297,16 @@ int main(void) {
   restore();
   return 0;
 }
+
+#ifdef SIDECAR_NO_CRT
+void mainCRTStartup(void) {
+  ExitProcess((UINT)sidecar_win_main());
+}
+#else
+int main(void) {
+  return sidecar_win_main();
+}
+#endif
 
 #else
 // ===== Unix =====

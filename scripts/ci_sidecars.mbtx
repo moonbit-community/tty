@@ -36,19 +36,41 @@ priv struct Target {
   key : String
   zig_target : String
   exe_suffix : String
+  no_crt : Bool
 }
 
 ///|
 /// Supported embedded sidecar targets in deterministic sorted key order.
 let targets : Array[Target] = [
-  { key: "linux-arm64", zig_target: "aarch64-linux-gnu.2.17", exe_suffix: "" },
-  { key: "linux-x86_64", zig_target: "x86_64-linux-gnu.2.17", exe_suffix: "" },
-  { key: "macos-arm64", zig_target: "aarch64-macos.11.0", exe_suffix: "" },
-  { key: "macos-x86_64", zig_target: "x86_64-macos.11.0", exe_suffix: "" },
+  {
+    key: "linux-arm64",
+    zig_target: "aarch64-linux-gnu.2.17",
+    exe_suffix: "",
+    no_crt: false,
+  },
+  {
+    key: "linux-x86_64",
+    zig_target: "x86_64-linux-gnu.2.17",
+    exe_suffix: "",
+    no_crt: false,
+  },
+  {
+    key: "macos-arm64",
+    zig_target: "aarch64-macos.11.0",
+    exe_suffix: "",
+    no_crt: false,
+  },
+  {
+    key: "macos-x86_64",
+    zig_target: "x86_64-macos.11.0",
+    exe_suffix: "",
+    no_crt: false,
+  },
   {
     key: "windows-x86_64",
     zig_target: "x86_64-windows-gnu",
     exe_suffix: ".exe",
+    no_crt: true,
   },
 ]
 
@@ -98,19 +120,61 @@ async fn build_with_zig(entries : Array[(String, Bytes)]) -> Unit {
   })
   for target in targets {
     let out_path = "\{tmp_dir}/sidecar-\{target.key}\{target.exe_suffix}"
-    let (exit, output) = @process.collect_output_merged("zig", [
-      "cc",
-      "-target",
-      target.zig_target,
-      "-Os",
-      "-s",
-      "-Wall",
-      "-o",
-      out_path,
-      SOURCE,
-    ])
-    guard exit == 0 else {
-      fail("zig cc failed for \{target.key} (\{target.zig_target}): \{output.text()}")
+    if target.no_crt {
+      let obj_path = "\{tmp_dir}/sidecar-\{target.key}.o"
+      let (compile_exit, compile_out) = @process.collect_output_merged("zig", [
+        "cc",
+        "-target",
+        target.zig_target,
+        "-DSIDECAR_NO_CRT",
+        "-Os",
+        "-Wall",
+        "-fno-builtin",
+        "-c",
+        "-o",
+        obj_path,
+        SOURCE,
+      ])
+      guard compile_exit == 0 else {
+        fail(
+          "zig cc compile failed for \{target.key} (\{target.zig_target}): \{compile_out.text()}",
+        )
+      }
+      let (link_exit, link_out) = @process.collect_output_merged("zig", [
+        "cc",
+        "-target",
+        target.zig_target,
+        "-nostdlib",
+        "-s",
+        "-Wl,-e,mainCRTStartup",
+        "-Wl,--subsystem,console",
+        "-o",
+        out_path,
+        obj_path,
+        "-lkernel32",
+      ])
+      guard link_exit == 0 else {
+        fail(
+          "zig cc link failed for \{target.key} (\{target.zig_target}): \{link_out.text()}",
+        )
+      }
+    } else {
+      let (exit, output) = @process.collect_output_merged("zig", [
+        "cc",
+        "-target",
+        target.zig_target,
+        "-Os",
+        "-s",
+        "-Wall",
+        "-o",
+        out_path,
+        SOURCE,
+      ])
+      guard exit == 0 else {
+        fail(
+          "zig cc failed for \{target.key} (\{target.zig_target}): \{output.text()}",
+        )
+      }
     }
     entries.push((target.key, @fs.read_file(out_path).binary()))
   }
