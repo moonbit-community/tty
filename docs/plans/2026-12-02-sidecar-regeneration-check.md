@@ -52,8 +52,9 @@ pull request committed exactly those bytes. Decisions behind the shape:
   pin lives in the script rather than in the workflow so a plain local run is
   what CI compares; a workflow-only environment variable would silently produce
   a diff that no error message explains.
-- **On failure the expected file is uploaded** as an artifact, so a contributor
-  without zig can still commit it.
+- **A missing or stale committed table fails the comparison.** CI uploads the
+  freshly generated table as an artifact on that mismatch, so a contributor
+  without Zig can commit it. A setup or build failure skips the comparison.
 
 ## References
 
@@ -123,6 +124,10 @@ file is repository tooling, not part of the package.
 
 ## Result notes
 
+- Ran the workflow comparison script in temporary Git repositories. An
+  identical table passed. A stale or untracked regenerated table failed and
+  set the artifact upload flag. A missing build output failed before setting
+  the flag.
 - Regenerating with zig `0.16.0` and `SOURCE_DATE_EPOCH` pinned changed only
   `sidecar_windows_x86_64` (22 lines), because the committed table had been
   built with a real timestamp. Every other literal was already identical, which

@@ -90,10 +90,17 @@ jobs:
           moon run --target native scripts/ci_sidecars.mbtx
 
       - name: Check the committed table matches the sources
+        id: compare
         if: steps.scope.outputs.run == 'true'
         shell: bash
         run: |
-          git diff --exit-code -- internal/sidecar/sidecars.generated.mbt && exit 0
+          table=internal/sidecar/sidecars.generated.mbt
+          committed=$(git ls-tree --format='%(objectname)' HEAD -- "$table")
+          generated=$(git hash-object --no-filters -- "$table")
+          if [ "$committed" = "$generated" ]; then
+            exit 0
+          fi
+          echo "mismatch=true" >> "$GITHUB_OUTPUT"
           echo "::error file=internal/sidecar/sidecars.generated.mbt::the committed table does not match what sidecar/sidecar.c builds"
           {
             echo "Regenerate it with the pinned toolchains and commit the result:"
@@ -108,7 +115,7 @@ jobs:
           exit 1
 
       - name: Upload the table this pull request should have committed
-        if: failure() && steps.scope.outputs.run == 'true'
+        if: failure() && steps.compare.outputs.mismatch == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: sidecars.generated
