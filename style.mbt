@@ -333,6 +333,55 @@ pub async fn Tty::set_clipboard(self : Self, text : StringView) -> Unit {
 }
 
 ///|
+/// Begin an OSC 8 terminal hyperlink targeting `uri`.
+///
+/// Control characters (C0, DEL, and C1) are stripped from `uri` and `id`, and
+/// `:` / `;` are stripped from `id` to preserve OSC framing. Prefer
+/// `Tty::write_hyperlink` for plain single-write links or `Tty::with_hyperlink`
+/// for styled/multi-part links so the closing sequence is always emitted.
+pub async fn Tty::begin_hyperlink(
+  self : Self,
+  uri : StringView,
+  id? : StringView,
+) -> Unit {
+  self.write(@vt.begin_hyperlink(uri, id?))
+}
+
+///|
+/// Close the active OSC 8 terminal hyperlink (`ESC ] 8 ; ; ST`).
+pub async fn Tty::end_hyperlink(self : Self) -> Unit {
+  self.write(@vt.end_hyperlink)
+}
+
+///|
+/// Write a complete OSC 8 hyperlink wrapping `label` in one atomic write.
+pub async fn Tty::write_hyperlink(
+  self : Self,
+  uri : StringView,
+  label : StringView,
+  id? : StringView,
+) -> Unit {
+  self.write(@vt.hyperlink(uri, label, id?))
+}
+
+///|
+/// Run `f` inside an OSC 8 hyperlink and always close the hyperlink on return,
+/// error, or cancellation.
+///
+/// Terminals do not stack nested OSC 8 hyperlinks, so the closing sequence
+/// ends any active hyperlink on exit.
+pub async fn[T] Tty::with_hyperlink(
+  self : Self,
+  uri : StringView,
+  id? : StringView,
+  f : async () -> T,
+) -> T {
+  self.begin_hyperlink(uri, id?)
+  defer @async.protect_from_cancel(() => self.end_hyperlink())
+  f()
+}
+
+///|
 /// Move the terminal cursor to a 1-based row and column.
 pub async fn Tty::set_cursor_position(
   self : Self,

@@ -7,6 +7,8 @@ import {
 }
 
 // Values
+pub fn begin_hyperlink(StringView, id? : StringView) -> Bytes
+
 pub let begin_synchronized_update : Bytes
 
 pub let bold : Bytes
@@ -47,6 +49,8 @@ pub let enable_mouse_motion : Bytes
 
 pub let enable_sgr_mouse : Bytes
 
+pub let end_hyperlink : Bytes
+
 pub let end_synchronized_update : Bytes
 
 pub let enter_alt_screen : Bytes
@@ -62,6 +66,8 @@ pub let erase_line_right : Bytes
 pub let erase_scrollback : Bytes
 
 pub let hide_cursor : Bytes
+
+pub fn hyperlink(StringView, StringView, id? : StringView) -> Bytes
 
 pub let italic : Bytes
 
@@ -119,6 +125,8 @@ pub let show_cursor : Bytes
 
 pub let underline : Bytes
 
+pub fn write_begin_hyperlink(@buffer.Buffer, StringView, id? : StringView) -> Unit
+
 pub fn write_cursor_back(@buffer.Buffer, Int32) -> Unit
 
 pub fn write_cursor_down(@buffer.Buffer, Int32) -> Unit
@@ -134,6 +142,8 @@ pub fn write_cursor_position(@buffer.Buffer, Int32, Int32) -> Unit
 pub fn write_cursor_prev_line(@buffer.Buffer, Int32) -> Unit
 
 pub fn write_cursor_up(@buffer.Buffer, Int32) -> Unit
+
+pub fn write_hyperlink(@buffer.Buffer, StringView, StringView, id? : StringView) -> Unit
 
 pub fn write_push_keyboard_enhancement_flags(@buffer.Buffer, Int32) -> Unit
 

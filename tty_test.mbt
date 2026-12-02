@@ -92,3 +92,32 @@ test "event and mouse tracking mode debug print" {
     ),
   )
 }
+
+///|
+test "hyperlink commands compare and debug print" {
+  @debug.assert_eq(
+    @tty.Command::BeginHyperlink("https://example.com", id=None),
+    BeginHyperlink("https://example.com", id=None),
+  )
+  assert_true(
+    @tty.Command::BeginHyperlink("https://example.com", id=None) !=
+    BeginHyperlink("https://example.com", id=Some("doc-1")),
+  )
+  debug_inspect(
+    [
+      @tty.Command::BeginHyperlink("https://example.com", id=Some("doc-1")),
+      Print("Docs"),
+      EndHyperlink,
+    ],
+    content=(
+      #|[
+      #|  BeginHyperlink(
+      #|    <StringView: "https://example.com">,
+      #|    id=Some(<StringView: "doc-1">),
+      #|  ),
+      #|  Print(<StringView: "Docs">),
+      #|  EndHyperlink,
+      #|]
+    ),
+  )
+}
