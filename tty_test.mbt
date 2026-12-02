@@ -121,3 +121,19 @@ test "hyperlink commands compare and debug print" {
     ),
   )
 }
+
+///|
+test "progress state values compare and debug print" {
+  @debug.assert_eq(@tty.ProgressState::Normal(42), Normal(42))
+  assert_true(@tty.ProgressState::Normal(42) != Paused(42))
+  @debug.assert_eq(
+    @tty.Command::SetProgress(Indeterminate),
+    SetProgress(Indeterminate),
+  )
+  debug_inspect(
+    [@tty.Command::SetProgress(Normal(42)), SetProgress(Hidden)],
+    content=(
+      #|[SetProgress(Normal(42)), SetProgress(Hidden)]
+    ),
+  )
+}

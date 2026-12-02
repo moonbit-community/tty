@@ -20,6 +20,7 @@ pub(all) enum Command {
   SetClipboard(StringView)
   BeginHyperlink(StringView, id~ : StringView?)
   EndHyperlink
+  SetProgress(ProgressState)
   EnterAltScreen
   LeaveAltScreen
   BeginSynchronizedUpdate
@@ -99,9 +100,19 @@ pub(all) enum MouseTrackingMode {
   Motion
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) enum ProgressState {
+  Hidden
+  Normal(Int32)
+  Error(Int32)
+  Indeterminate
+  Paused(Int32)
+}
+
 type Tty
 pub async fn Tty::begin_hyperlink(Self, StringView, id? : StringView) -> Unit
 pub async fn Tty::begin_synchronized_update(Self) -> Unit
+pub async fn Tty::clear_progress(Self) -> Unit
 pub async fn Tty::close(Self) -> Unit nocancel
 pub async fn Tty::cursor_back(Self, Int32) -> Unit
 pub async fn Tty::cursor_forward(Self, Int32) -> Unit
@@ -151,6 +162,7 @@ pub async fn Tty::set_clipboard(Self, StringView) -> Unit
 pub async fn Tty::set_cursor_position(Self, Int32, Int32) -> Unit
 pub async fn Tty::set_foreground(Self, @color.Color) -> Unit
 pub async fn Tty::set_italic(Self) -> Unit
+pub async fn Tty::set_progress(Self, ProgressState) -> Unit
 pub async fn Tty::set_reverse(Self) -> Unit
 pub async fn Tty::set_top_bottom_margins(Self, Int32, Int32) -> Unit
 pub async fn Tty::set_underline(Self) -> Unit
@@ -163,6 +175,7 @@ pub async fn[T] Tty::with_hyperlink(Self, StringView, id? : StringView, async ()
 pub async fn[T] Tty::with_keyboard_enhancements(Self, KeyboardEnhancementFlags, async () -> T) -> T
 pub async fn[T] Tty::with_kitty_keyboard(Self, async () -> T) -> T
 pub async fn[T] Tty::with_mouse(Self, MouseTrackingMode, async () -> T) -> T
+pub async fn[T] Tty::with_progress(Self, ProgressState, async () -> T) -> T
 pub async fn[T] Tty::with_raw_mode(Self, async () -> T) -> T
 pub async fn[T] Tty::with_synchronized_update(Self, async () -> T) -> T
 pub async fn[T] Tty::with_top_bottom_margins(Self, Int32, Int32, async () -> T) -> T

@@ -9,6 +9,7 @@ pub(all) enum Command {
   SetClipboard(StringView)
   BeginHyperlink(StringView, id~ : StringView?)
   EndHyperlink
+  SetProgress(ProgressState)
   EnterAltScreen
   LeaveAltScreen
   BeginSynchronizedUpdate
@@ -63,6 +64,7 @@ fn Command::write_to(self : Command, buf : @buffer.Buffer) -> Unit {
     SetClipboard(text) => @vt.write_set_clipboard(buf, text)
     BeginHyperlink(uri, id~) => @vt.write_begin_hyperlink(buf, uri, id?)
     EndHyperlink => buf.write_bytesview(@vt.end_hyperlink)
+    SetProgress(state) => write_progress(buf, state)
     EnterAltScreen => buf.write_bytesview(@vt.enter_alt_screen)
     LeaveAltScreen => buf.write_bytesview(@vt.leave_alt_screen)
     BeginSynchronizedUpdate =>

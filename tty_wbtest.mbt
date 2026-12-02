@@ -70,6 +70,8 @@ test "encode commands writes batch sequences" {
       BeginHyperlink("https://example.com", id=Some("doc-1")),
       Print("Docs"),
       EndHyperlink,
+      SetProgress(Normal(42)),
+      SetProgress(Hidden),
       ShowCursor,
       DisableAutoWrap,
       DisableFocusTracking,
@@ -80,7 +82,7 @@ test "encode commands writes batch sequences" {
   )
   inspect(
     output,
-    content="\u{1B}[?1049h\u{1B}[?2026h\u{1B}[?2004h\u{1B}[?1004h\u{1B}[?7h\u{1B}[?25lhelloworld\u{1B}[2A\u{1B}[3B\u{1B}[4C\u{1B}[5D\u{1B}[6E\u{1B}[7F\u{1B}[8G\u{1B}[3;4H\u{1B}[2K\u{1B}[1K\u{1B}[K\u{1B}[2J\u{1B}[3J\u{1B}[1;5r\u{1B}M\u{1B}[r\u{1B}[31m\u{1B}[39m\u{1B}[48;5;42m\u{1B}[49m\u{1B}[1m\u{1B}[22m\u{1B}[3m\u{1B}[23m\u{1B}[4m\u{1B}[24m\u{1B}[7m\u{1B}[27m\u{1B}[0m\u{1B}[>3u\u{1B}[<1u\u{1B}7\u{1B}8\u{1B}]52;c;5L2g5aW9\u{1B}\\\u{1B}]52;c;\u{1B}\\\u{1B}]8;id=doc-1;https://example.com\u{1B}\\Docs\u{1B}]8;;\u{1B}\\\u{1B}[?25h\u{1B}[?7l\u{1B}[?1004l\u{1B}[?2004l\u{1B}[?2026l\u{1B}[?1049l",
+    content="\u{1B}[?1049h\u{1B}[?2026h\u{1B}[?2004h\u{1B}[?1004h\u{1B}[?7h\u{1B}[?25lhelloworld\u{1B}[2A\u{1B}[3B\u{1B}[4C\u{1B}[5D\u{1B}[6E\u{1B}[7F\u{1B}[8G\u{1B}[3;4H\u{1B}[2K\u{1B}[1K\u{1B}[K\u{1B}[2J\u{1B}[3J\u{1B}[1;5r\u{1B}M\u{1B}[r\u{1B}[31m\u{1B}[39m\u{1B}[48;5;42m\u{1B}[49m\u{1B}[1m\u{1B}[22m\u{1B}[3m\u{1B}[23m\u{1B}[4m\u{1B}[24m\u{1B}[7m\u{1B}[27m\u{1B}[0m\u{1B}[>3u\u{1B}[<1u\u{1B}7\u{1B}8\u{1B}]52;c;5L2g5aW9\u{1B}\\\u{1B}]52;c;\u{1B}\\\u{1B}]8;id=doc-1;https://example.com\u{1B}\\Docs\u{1B}]8;;\u{1B}\\\u{1B}]9;4;1;42\u{1B}\\\u{1B}]9;4;0;0\u{1B}\\\u{1B}[?25h\u{1B}[?7l\u{1B}[?1004l\u{1B}[?2004l\u{1B}[?2026l\u{1B}[?1049l",
   )
 }
 
@@ -100,5 +102,19 @@ test "encode hyperlink commands supports styled links without id" {
       EndHyperlink,
     ]),
     b"\x1b]8;;https://example.com\x1b\\\x1b[4mDocs\x1b[24m\x1b]8;;\x1b\\",
+  )
+}
+
+///|
+test "encode progress commands writes all OSC 9;4 states with clamping" {
+  @debug.assert_eq(
+    encode_commands([
+      SetProgress(Indeterminate),
+      SetProgress(Normal(42)),
+      SetProgress(Error(-5)),
+      SetProgress(Paused(150)),
+      SetProgress(Hidden),
+    ]),
+    b"\x1b]9;4;3;0\x1b\\\x1b]9;4;1;42\x1b\\\x1b]9;4;2;0\x1b\\\x1b]9;4;4;100\x1b\\\x1b]9;4;0;0\x1b\\",
   )
 }
