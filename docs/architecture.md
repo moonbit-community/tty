@@ -46,6 +46,10 @@ operations:
   and snapshot them in tests
 - system clipboard write (OSC 52) through `Tty`, without reading the clipboard
   back or detecting terminal support
+- OSC 8 hyperlinks through `Tty` (`begin_hyperlink`, `end_hyperlink`,
+  `write_hyperlink`, `with_hyperlink`, and `Command::BeginHyperlink` /
+  `Command::EndHyperlink`), with control-character sanitization and no active
+  hyperlink tracking
 - raw mode through `Tty::enter_raw_mode`, `Tty::leave_raw_mode` and
   `Tty::with_raw_mode`
 
@@ -70,6 +74,7 @@ It should:
 - construct cursor movement sequences
 - construct DEC cursor save/restore sequences
 - construct the OSC 52 clipboard write sequence, including its base64 payload
+- construct OSC 8 hyperlink sequences with control-character sanitization
 - construct erase sequences
 - construct screen mode sequences such as alternate-screen enter/leave
 - construct bracketed paste enable/disable sequences

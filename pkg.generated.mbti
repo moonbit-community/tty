@@ -18,6 +18,8 @@ import {
 pub(all) enum Command {
   Print(StringView)
   SetClipboard(StringView)
+  BeginHyperlink(StringView, id~ : StringView?)
+  EndHyperlink
   EnterAltScreen
   LeaveAltScreen
   BeginSynchronizedUpdate
@@ -98,6 +100,7 @@ pub(all) enum MouseTrackingMode {
 }
 
 type Tty
+pub async fn Tty::begin_hyperlink(Self, StringView, id? : StringView) -> Unit
 pub async fn Tty::begin_synchronized_update(Self) -> Unit
 pub async fn Tty::close(Self) -> Unit nocancel
 pub async fn Tty::cursor_back(Self, Int32) -> Unit
@@ -111,6 +114,7 @@ pub async fn Tty::enable_auto_wrap(Self) -> Unit
 pub async fn Tty::enable_bracketed_paste(Self) -> Unit
 pub async fn Tty::enable_focus_tracking(Self) -> Unit
 pub async fn Tty::enable_mouse(Self, MouseTrackingMode) -> Unit
+pub async fn Tty::end_hyperlink(Self) -> Unit
 pub async fn Tty::end_synchronized_update(Self) -> Unit
 pub async fn Tty::enter_alt_screen(Self) -> Unit
 pub async fn Tty::enter_raw_mode(Self) -> Unit
@@ -155,6 +159,7 @@ pub fn Tty::window_size(Self) -> WindowSize raise @os_error.OSError
 pub async fn[T] Tty::with_alt_screen(Self, async () -> T) -> T
 pub async fn[T] Tty::with_bracketed_paste(Self, async () -> T) -> T
 pub async fn[T] Tty::with_focus_tracking(Self, async () -> T) -> T
+pub async fn[T] Tty::with_hyperlink(Self, StringView, id? : StringView, async () -> T) -> T
 pub async fn[T] Tty::with_keyboard_enhancements(Self, KeyboardEnhancementFlags, async () -> T) -> T
 pub async fn[T] Tty::with_kitty_keyboard(Self, async () -> T) -> T
 pub async fn[T] Tty::with_mouse(Self, MouseTrackingMode, async () -> T) -> T
@@ -162,6 +167,7 @@ pub async fn[T] Tty::with_raw_mode(Self, async () -> T) -> T
 pub async fn[T] Tty::with_synchronized_update(Self, async () -> T) -> T
 pub async fn[T] Tty::with_top_bottom_margins(Self, Int32, Int32, async () -> T) -> T
 pub async fn Tty::write(Self, &@io.Data) -> Unit
+pub async fn Tty::write_hyperlink(Self, StringView, StringView, id? : StringView) -> Unit
 
 #derive(Eq, @debug.Debug)
 pub struct WindowSize {
