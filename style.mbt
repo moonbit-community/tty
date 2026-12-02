@@ -382,6 +382,71 @@ pub async fn[T] Tty::with_hyperlink(
 }
 
 ///|
+/// Terminal taskbar/tab progress indicator state for OSC 9;4
+/// (ConEmu / Windows Terminal / Ghostty / iTerm2).
+///
+/// Percentage arguments for `Normal`, `Error`, and `Paused` are clamped to
+/// `0..=100` when encoded.
+#derive(Eq, Debug)
+pub(all) enum ProgressState {
+  Hidden
+  Normal(Int32)
+  Error(Int32)
+  Indeterminate
+  Paused(Int32)
+}
+
+///|
+fn write_progress(buf : @buffer.Buffer, state : ProgressState) -> Unit {
+  match state {
+    Hidden => buf.write_bytesview(@vt.progress_hidden)
+    Normal(percent) => @vt.write_progress_normal(buf, percent)
+    Error(percent) => @vt.write_progress_error(buf, percent)
+    Indeterminate => buf.write_bytesview(@vt.progress_indeterminate)
+    Paused(percent) => @vt.write_progress_paused(buf, percent)
+  }
+}
+
+///|
+fn encode_progress(state : ProgressState) -> Bytes {
+  match state {
+    Hidden => @vt.progress_hidden
+    Normal(percent) => @vt.progress_normal(percent)
+    Error(percent) => @vt.progress_error(percent)
+    Indeterminate => @vt.progress_indeterminate
+    Paused(percent) => @vt.progress_paused(percent)
+  }
+}
+
+///|
+/// Update the terminal progress bar indicator using OSC 9;4.
+///
+/// Terminals that do not support OSC 9;4 ignore the sequence. The package does
+/// not track the active progress state.
+pub async fn Tty::set_progress(self : Self, state : ProgressState) -> Unit {
+  self.write(encode_progress(state))
+}
+
+///|
+/// Clear the terminal progress bar indicator (`OSC 9;4;0;0 ST`).
+pub async fn Tty::clear_progress(self : Self) -> Unit {
+  self.set_progress(Hidden)
+}
+
+///|
+/// Run `f` with an active terminal progress indicator and always clear it on
+/// return, error, or cancellation.
+pub async fn[T] Tty::with_progress(
+  self : Self,
+  initial : ProgressState,
+  f : async () -> T,
+) -> T {
+  self.set_progress(initial)
+  defer @async.protect_from_cancel(() => self.clear_progress())
+  f()
+}
+
+///|
 /// Move the terminal cursor to a 1-based row and column.
 pub async fn Tty::set_cursor_position(
   self : Self,

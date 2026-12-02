@@ -45,7 +45,8 @@ Use `Tty::open()` when an operation needs a real terminal handle:
   line/display/scrollback erase, scroll margins, reverse index, alternate
   screen, bracketed paste mode, SGR mouse tracking, focus tracking, DEC auto
   wrap mode, foreground/background colors, text attributes, style reset,
-  hyperlinks (OSC 8), and system clipboard write (OSC 52)
+  hyperlinks (OSC 8), progress indicators (OSC 9;4), and system clipboard
+  write (OSC 52)
 
 Raw file and stdio byte I/O should use `moonbitlang/async/fs` and
 `moonbitlang/async/stdio` directly. The root package does not wrap them as

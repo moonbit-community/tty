@@ -75,6 +75,16 @@ pub let leave_alt_screen : Bytes
 
 pub let pop_keyboard_enhancement_flags : Bytes
 
+pub fn progress_error(Int32) -> Bytes
+
+pub let progress_hidden : Bytes
+
+pub let progress_indeterminate : Bytes
+
+pub fn progress_normal(Int32) -> Bytes
+
+pub fn progress_paused(Int32) -> Bytes
+
 pub fn push_keyboard_enhancement_flags(Int32) -> Bytes
 
 pub let query_cursor_color : Bytes
@@ -144,6 +154,12 @@ pub fn write_cursor_prev_line(@buffer.Buffer, Int32) -> Unit
 pub fn write_cursor_up(@buffer.Buffer, Int32) -> Unit
 
 pub fn write_hyperlink(@buffer.Buffer, StringView, StringView, id? : StringView) -> Unit
+
+pub fn write_progress_error(@buffer.Buffer, Int32) -> Unit
+
+pub fn write_progress_normal(@buffer.Buffer, Int32) -> Unit
+
+pub fn write_progress_paused(@buffer.Buffer, Int32) -> Unit
 
 pub fn write_push_keyboard_enhancement_flags(@buffer.Buffer, Int32) -> Unit
 

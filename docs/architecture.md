@@ -50,6 +50,9 @@ operations:
   `write_hyperlink`, `with_hyperlink`, and `Command::BeginHyperlink` /
   `Command::EndHyperlink`), with control-character sanitization and no active
   hyperlink tracking
+- OSC 9;4 terminal progress indicator commands through `Tty` (`set_progress`,
+  `clear_progress`, `with_progress`, and `Command::SetProgress`), without
+  tracking active progress state
 - raw mode through `Tty::enter_raw_mode`, `Tty::leave_raw_mode` and
   `Tty::with_raw_mode`
 
@@ -75,6 +78,7 @@ It should:
 - construct DEC cursor save/restore sequences
 - construct the OSC 52 clipboard write sequence, including its base64 payload
 - construct OSC 8 hyperlink sequences with control-character sanitization
+- construct OSC 9;4 progress indicator sequences with percentage clamping
 - construct erase sequences
 - construct screen mode sequences such as alternate-screen enter/leave
 - construct bracketed paste enable/disable sequences
