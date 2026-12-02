@@ -41,9 +41,9 @@ and `@io`.
   and for development), else the one embedded for the running `<os>-<arch>`,
   written to a temporary directory, started and deleted again. The embedded
   table lives in `internal/sidecar/sidecars.generated.mbt`; the `sidecars`
-  workflow rebuilds the five binaries whenever `sidecar/` changes on `main`,
-  regenerates the file with `scripts/ci_sidecars.mbtx`, checks it compiles
-  and commits it back to `main`. A self-spawning native variant (a
+  check rebuilds the five binaries with `scripts/ci_sidecars.mbtx` and fails a
+  pull request that changes `sidecar/` without committing the regenerated
+  file. A self-spawning native variant (a
   constructor in a native stub) was tried and dropped: no magic in other
   people's programs.
 - Root package: one `Tty` for all targets, with `sidecar :

@@ -21,16 +21,23 @@ the terminal is usable again even after the parent was killed.
    possible.
 2. The executable embedded in `internal/sidecar/sidecars.generated.mbt`
    for the running `<os>-<arch>` (`macos-arm64`, `linux-x86_64`, ...),
-   written to a temporary directory, started, and deleted again. The
-   `sidecars` GitHub workflow cross-compiles all supported targets with
-   `zig cc` via `scripts/ci_sidecars.mbtx` whenever this directory changes
-   on `main` and commits the regenerated file back.
+   written to a temporary directory, started, and deleted again. The table
+   is cross-compiled from `sidecar/sidecar.c` for every supported target by
+   `scripts/ci_sidecars.mbtx` and committed with the change that builds it;
+   the `sidecars` GitHub check rebuilds it and fails a pull request whose
+   committed table differs.
 
-To regenerate all embedded sidecar executables locally (requires `zig`):
+To regenerate all embedded sidecar executables locally (requires the `zig`
+version in `.zig-version`):
 
 ```sh
 moon run --target native scripts/ci_sidecars.mbtx
 ```
+
+The script pins `SOURCE_DATE_EPOCH`, because the Windows linker would otherwise
+stamp the PE header with the current time and every rebuild would differ. With
+the pin, the same source and Zig version always produce the same bytes, which is
+what lets the `sidecars` check compare the committed table with a fresh build.
 
 PTY integration tests in `tests/` exercise the embedded sidecars by default, so
 changes to `sidecar/sidecar.c` should regenerate

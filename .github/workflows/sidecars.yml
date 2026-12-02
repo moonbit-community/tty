@@ -1,86 +1,122 @@
 name: sidecars
 
-# Cross-compiles the tty sidecar executables with `zig cc` and commits them,
-# embedded in internal/sidecar/sidecars.generated.mbt, back to main. See
+# `internal/sidecar/sidecars.generated.mbt` is generated from `sidecar/sidecar.c`
+# by `scripts/ci_sidecars.mbtx`. This check rebuilds it and fails a pull request
+# that does not carry the same bytes, so the embedded executables and the C
+# source they come from always land together. Nothing writes to `main`; to
+# refresh the table, run
+#
+#   moon run --target native scripts/ci_sidecars.mbtx
+#
+# with the Zig version in `.zig-version` and commit the result. The job runs on
+# every pull request and reports success even when no sidecar input changed, so
+# it can be a required check without leaving other pull requests pending. See
 # sidecar/README.md and AGENTS.md (Release Workflow).
 
 on:
   pull_request:
-    paths:
-      - .moonbit-version
-      - sidecar/**
-      - scripts/ci_sidecars.mbtx
-      - .github/workflows/sidecars.yml
-      - .github/actions/install-moonbit/**
-  push:
-    branches:
-      - main
-    paths:
-      - sidecar/**
-      - scripts/ci_sidecars.mbtx
-      - .github/workflows/sidecars.yml
-      - .github/actions/install-moonbit/**
+    # `labeled` / `unlabeled` let the `skip-sidecars` escape hatch take effect
+    # without a manual re-run.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
-# One regeneration per ref at a time; a newer run supersedes an older one.
 concurrency:
-  group: sidecars-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  sidecars:
-    name: build and embed
+  current:
+    name: embedded sidecars up to date
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout PR or branch
-        if: github.ref != 'refs/heads/main'
-        uses: actions/checkout@v4
-
-      - name: Checkout main
-        if: github.ref == 'refs/heads/main'
+      - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: main
           fetch-depth: 0
-          ssh-key: ${{ secrets.SIDECARS_DEPLOY_KEY }}
 
-      - name: Make sure main still has the sources this run started from
-        if: github.ref == 'refs/heads/main'
+      - name: Decide whether this pull request can touch the embedded sidecars
+        id: scope
+        shell: bash
         run: |
-          if ! git diff --quiet ${{ github.sha }} HEAD -- sidecar scripts/ci_sidecars.mbtx; then
-            echo "sidecar sources changed on main since ${{ github.sha }}; a newer run will regenerate"
-            exit 1
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "not a pull request; regenerating unconditionally"
+            exit 0
           fi
+          if [ "${{ contains(github.event.pull_request.labels.*.name, 'skip-sidecars') }}" = "true" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "pull request is labeled skip-sidecars; leaving this check green"
+            exit 0
+          fi
+          # Inputs that decide the generated table: the sidecar source, the
+          # generator, the pinned Zig and MoonBit toolchains (the table is
+          # deflated with the core library that ships in the toolchain), and
+          # the table itself, so a hand-edited table is caught too.
+          inputs='^(\.moonbit-version|\.zig-version|sidecar/|scripts/ci_sidecars\.mbtx|internal/sidecar/sidecars\.generated\.mbt|\.github/workflows/sidecars\.yml|\.github/actions/install-moonbit/)'
+          changed="$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")"
+          relevant="$(grep -E "$inputs" <<<"$changed" || true)"
+          if [ -z "$relevant" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "no embedded sidecar inputs changed in this pull request"
+            exit 0
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+          echo "regenerating the table because this pull request changes:"
+          printf '%s\n' "$relevant"
+
+      - name: Read the pinned Zig version
+        id: zig
+        if: steps.scope.outputs.run == 'true'
+        shell: bash
+        run: echo "version=$(tr -d '[:space:]' < .zig-version)" >> "$GITHUB_OUTPUT"
 
       - name: Setup Zig
+        if: steps.scope.outputs.run == 'true'
         uses: mlugg/setup-zig@v2
         with:
-          version: 0.16.0
+          version: ${{ steps.zig.outputs.version }}
 
       - name: Install MoonBit
+        if: steps.scope.outputs.run == 'true'
         uses: ./.github/actions/install-moonbit
 
-      - name: Cross-compile sidecars and regenerate the embedded table
+      - name: Cross-compile the sidecars and regenerate the embedded table
+        if: steps.scope.outputs.run == 'true'
         run: |
           moon update
           moon run --target native scripts/ci_sidecars.mbtx
 
-      - name: Check the generated file compiles
+      - name: Check the committed table matches the sources
+        id: compare
+        if: steps.scope.outputs.run == 'true'
+        shell: bash
         run: |
-          moon check --target native --deny-warn
-          moon check --target wasm --deny-warn
+          table=internal/sidecar/sidecars.generated.mbt
+          committed=$(git ls-tree --format='%(objectname)' HEAD -- "$table")
+          generated=$(git hash-object --no-filters -- "$table")
+          if [ "$committed" = "$generated" ]; then
+            exit 0
+          fi
+          echo "mismatch=true" >> "$GITHUB_OUTPUT"
+          echo "::error file=internal/sidecar/sidecars.generated.mbt::the committed table does not match what sidecar/sidecar.c builds"
+          {
+            echo "Regenerate it with the pinned toolchains and commit the result:"
+            echo
+            echo "  moon run --target native scripts/ci_sidecars.mbtx"
+            echo
+            echo "This needs zig $(tr -d '[:space:]' < .zig-version) (see .zig-version)."
+            echo "The file CI built is attached to this run as an artifact, and a"
+            echo "maintainer can label the pull request 'skip-sidecars' to bypass"
+            echo "this check in an emergency."
+          } >&2
+          exit 1
 
-      - name: Commit and push
-        if: github.ref == 'refs/heads/main'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add internal/sidecar/sidecars.generated.mbt
-          git diff --cached --quiet && { echo "sidecars unchanged"; exit 0; }
-          git commit -m "chore: regenerate the embedded sidecars
-
-          Built by the sidecars workflow from ${{ github.sha }}."
-          git push origin HEAD:main
+      - name: Upload the table this pull request should have committed
+        if: failure() && steps.compare.outputs.mismatch == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sidecars.generated
+          path: internal/sidecar/sidecars.generated.mbt

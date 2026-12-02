@@ -76,6 +76,14 @@ let targets : Array[Target] = [
 ]
 
 ///|
+/// The Windows linker stamps the PE header with the current time, so a plain
+/// rebuild would always differ from the committed table. lld honours
+/// `SOURCE_DATE_EPOCH`, so pin it for the `zig cc` children here rather than
+/// asking callers to export it: the `sidecars` check compares a fresh run of
+/// this script with the committed file byte for byte.
+let reproducible_env : Map[String, String] = { "SOURCE_DATE_EPOCH": "0" }
+
+///|
 async fn main {
   let entries : Array[(String, Bytes)] = []
   match @env.args()[1:] {
@@ -141,7 +149,7 @@ async fn build_with_zig(entries : Array[(String, Bytes)]) -> Unit {
         "-o",
         obj_path,
         SOURCE,
-      ])
+      ], extra_env=reproducible_env)
       guard compile_exit == 0 else {
         fail(
           "zig cc compile failed for \{target.key} (\{target.zig_target}): \{compile_out.text()}",
@@ -159,7 +167,7 @@ async fn build_with_zig(entries : Array[(String, Bytes)]) -> Unit {
         out_path,
         obj_path,
         "-lkernel32",
-      ])
+      ], extra_env=reproducible_env)
       guard link_exit == 0 else {
         fail(
           "zig cc link failed for \{target.key} (\{target.zig_target}): \{link_out.text()}",
@@ -176,7 +184,7 @@ async fn build_with_zig(entries : Array[(String, Bytes)]) -> Unit {
         "-o",
         out_path,
         SOURCE,
-      ])
+      ], extra_env=reproducible_env)
       guard exit == 0 else {
         fail(
           "zig cc failed for \{target.key} (\{target.zig_target}): \{output.text()}",

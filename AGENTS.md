@@ -113,9 +113,14 @@
 - Commit the version bump as `chore: bump version to X.Y.Z` and open a PR titled
   `[codex] chore: bump version to X.Y.Z`.
 - When modifying `sidecar/sidecar.c`, run
-  `moon run --target native scripts/ci_sidecars.mbtx` to refresh
-  `internal/sidecar/sidecars.generated.mbt` so `tests/` and regular `CI`
-  exercise the updated embedded binaries directly.
+  `moon run --target native scripts/ci_sidecars.mbtx` with the Zig version in
+  `.zig-version` and commit `internal/sidecar/sidecars.generated.mbt` in the
+  same pull request, so `tests/` and regular `CI` exercise the updated embedded
+  binaries directly. The `sidecars` check rebuilds the table with the pinned
+  toolchains and fails the pull request unless the committed file is byte for
+  byte what it built; the script pins `SOURCE_DATE_EPOCH` so a local run and CI
+  agree. A maintainer can label the pull request `skip-sidecars` in an
+  emergency.
 - Every workflow installs the toolchain pinned by the root `.moonbit-version`
   file through `.github/actions/install-moonbit`, which holds the only copy of
   the install and the version assertion. It holds a `moonc` version such as
@@ -123,11 +128,15 @@
   `cli.moonbitlang.com` serves; the `moon` date-version (`0.1.20261126`) is not
   downloadable and returns 403. Bump the file in its own PR after
   `moon upgrade`, together with `moon fmt`, `moon info` and a sidecar
-  regeneration. Both sidecar workflows watch the install action, and their
-  pull request filters also include `.moonbit-version` to test a pin-only bump.
+  regeneration. Every workflow that installs MoonBit also re-runs when the
+  install action changes, and `embedded sidecars` watches `.moonbit-version` so
+  a pin-only bump is exercised; the `sidecars` check always runs, so it covers
+  both without a path filter. The Zig that cross-compiles the sidecars is
+  pinned by `.zig-version` for the same reason: the table is compared byte for
+  byte, so bump it together with a regeneration.
 - Before publishing, make sure `internal/sidecar/sidecars.generated.mbt` is up
-  to date with the current `sidecar/` sources (the `sidecars` workflow also
-  regenerates and commits it to `main` whenever `sidecar/` changes).
+  to date with the current `sidecar/` sources (the `sidecars` check enforces
+  this on every pull request; nothing regenerates the table on `main`).
   `TTY_SIDECAR` is only an override for tests and development.
 - The published zip is filtered by the root `.moonignore`, not by `moon.mod`
   (`exclude` / `include` there are a load error now). It ships the module
