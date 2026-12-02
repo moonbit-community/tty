@@ -26,6 +26,7 @@ pub(all) enum Command {
   ShowCursor
   SaveCursor
   RestoreCursor
+  SetCursorStyle(CursorStyle)
   CursorUp(Int32)
   CursorDown(Int32)
   CursorForward(Int32)
@@ -84,6 +85,7 @@ fn Command::write_to(self : Command, buf : @buffer.Buffer) -> Unit {
     ShowCursor => buf.write_bytesview(@vt.show_cursor)
     SaveCursor => buf.write_bytesview(@vt.save_cursor)
     RestoreCursor => buf.write_bytesview(@vt.restore_cursor)
+    SetCursorStyle(style) => buf.write_bytesview(cursor_style_bytes(style))
     CursorUp(n) => @vt.write_cursor_up(buf, n)
     CursorDown(n) => @vt.write_cursor_down(buf, n)
     CursorForward(n) => @vt.write_cursor_forward(buf, n)

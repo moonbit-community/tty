@@ -137,3 +137,19 @@ test "progress state values compare and debug print" {
     ),
   )
 }
+
+///|
+test "cursor style values compare and debug print" {
+  @debug.assert_eq(@tty.CursorStyle::SteadyBar, SteadyBar)
+  assert_true(@tty.CursorStyle::BlinkingBar != SteadyBar)
+  @debug.assert_eq(
+    @tty.Command::SetCursorStyle(BlinkingUnderline),
+    SetCursorStyle(BlinkingUnderline),
+  )
+  debug_inspect(
+    @tty.Command::SetCursorStyle(SteadyBar),
+    content=(
+      #|SetCursorStyle(SteadyBar)
+    ),
+  )
+}

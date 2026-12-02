@@ -35,6 +35,34 @@ pub let save_cursor : Bytes = b"\x1b7"
 pub let restore_cursor : Bytes = b"\x1b8"
 
 ///|
+/// Default cursor style (DECSCUSR 0), DEC VT520 / xterm.
+pub let cursor_style_default : Bytes = b"\x1b[0 q"
+
+///|
+/// Blinking block cursor style (DECSCUSR 1), DEC VT520 / xterm.
+pub let cursor_style_blinking_block : Bytes = b"\x1b[1 q"
+
+///|
+/// Steady block cursor style (DECSCUSR 2), DEC VT520 / xterm.
+pub let cursor_style_steady_block : Bytes = b"\x1b[2 q"
+
+///|
+/// Blinking underline cursor style (DECSCUSR 3), DEC VT520 / xterm.
+pub let cursor_style_blinking_underline : Bytes = b"\x1b[3 q"
+
+///|
+/// Steady underline cursor style (DECSCUSR 4), DEC VT520 / xterm.
+pub let cursor_style_steady_underline : Bytes = b"\x1b[4 q"
+
+///|
+/// Blinking bar cursor style (DECSCUSR 5), xterm extension.
+pub let cursor_style_blinking_bar : Bytes = b"\x1b[5 q"
+
+///|
+/// Steady bar cursor style (DECSCUSR 6), xterm extension.
+pub let cursor_style_steady_bar : Bytes = b"\x1b[6 q"
+
+///|
 /// Cursor Down (CUD), ECMA-48.
 pub fn write_cursor_down(buf : @buffer.Buffer, n : Int32) -> Unit {
   if n <= 1 {

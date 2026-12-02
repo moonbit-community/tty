@@ -41,6 +41,9 @@ operations:
 - DEC auto wrap mode helpers through `Tty`
 - DEC cursor save/restore commands through `Tty`, without tracking the saved
   state
+- DECSCUSR cursor style commands through `Tty` (`set_cursor_style`,
+  `with_cursor_style`, and `Command::SetCursorStyle`), without tracking the
+  previous cursor style
 - inert `Command` values for batched output through `Tty::execute`; `Command`
   and the other root value types derive `Eq` and `Debug` so callers can compare
   and snapshot them in tests
@@ -75,7 +78,7 @@ by the root `Tty` command methods. It is not downstream API.
 It should:
 
 - construct cursor movement sequences
-- construct DEC cursor save/restore sequences
+- construct DEC cursor save/restore and DECSCUSR cursor style sequences
 - construct the OSC 52 clipboard write sequence, including its base64 payload
 - construct OSC 8 hyperlink sequences with control-character sanitization
 - construct OSC 9;4 progress indicator sequences with percentage clamping
