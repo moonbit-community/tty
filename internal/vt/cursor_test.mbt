@@ -24,3 +24,14 @@ test "cursor save and restore sequences" {
   @debug.assert_eq(@vt.save_cursor, b"\x1b7")
   @debug.assert_eq(@vt.restore_cursor, b"\x1b8")
 }
+
+///|
+test "cursor style sequences (DECSCUSR)" {
+  @debug.assert_eq(@vt.cursor_style_default, b"\x1b[0 q")
+  @debug.assert_eq(@vt.cursor_style_blinking_block, b"\x1b[1 q")
+  @debug.assert_eq(@vt.cursor_style_steady_block, b"\x1b[2 q")
+  @debug.assert_eq(@vt.cursor_style_blinking_underline, b"\x1b[3 q")
+  @debug.assert_eq(@vt.cursor_style_steady_underline, b"\x1b[4 q")
+  @debug.assert_eq(@vt.cursor_style_blinking_bar, b"\x1b[5 q")
+  @debug.assert_eq(@vt.cursor_style_steady_bar, b"\x1b[6 q")
+}

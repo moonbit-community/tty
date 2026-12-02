@@ -65,6 +65,8 @@ test "encode commands writes batch sequences" {
       PopKeyboardEnhancementFlags,
       SaveCursor,
       RestoreCursor,
+      SetCursorStyle(SteadyBar),
+      SetCursorStyle(Default),
       SetClipboard("你好"),
       SetClipboard(""),
       BeginHyperlink("https://example.com", id=Some("doc-1")),
@@ -82,7 +84,7 @@ test "encode commands writes batch sequences" {
   )
   inspect(
     output,
-    content="\u{1B}[?1049h\u{1B}[?2026h\u{1B}[?2004h\u{1B}[?1004h\u{1B}[?7h\u{1B}[?25lhelloworld\u{1B}[2A\u{1B}[3B\u{1B}[4C\u{1B}[5D\u{1B}[6E\u{1B}[7F\u{1B}[8G\u{1B}[3;4H\u{1B}[2K\u{1B}[1K\u{1B}[K\u{1B}[2J\u{1B}[3J\u{1B}[1;5r\u{1B}M\u{1B}[r\u{1B}[31m\u{1B}[39m\u{1B}[48;5;42m\u{1B}[49m\u{1B}[1m\u{1B}[22m\u{1B}[3m\u{1B}[23m\u{1B}[4m\u{1B}[24m\u{1B}[7m\u{1B}[27m\u{1B}[0m\u{1B}[>3u\u{1B}[<1u\u{1B}7\u{1B}8\u{1B}]52;c;5L2g5aW9\u{1B}\\\u{1B}]52;c;\u{1B}\\\u{1B}]8;id=doc-1;https://example.com\u{1B}\\Docs\u{1B}]8;;\u{1B}\\\u{1B}]9;4;1;42\u{1B}\\\u{1B}]9;4;0;0\u{1B}\\\u{1B}[?25h\u{1B}[?7l\u{1B}[?1004l\u{1B}[?2004l\u{1B}[?2026l\u{1B}[?1049l",
+    content="\u{1B}[?1049h\u{1B}[?2026h\u{1B}[?2004h\u{1B}[?1004h\u{1B}[?7h\u{1B}[?25lhelloworld\u{1B}[2A\u{1B}[3B\u{1B}[4C\u{1B}[5D\u{1B}[6E\u{1B}[7F\u{1B}[8G\u{1B}[3;4H\u{1B}[2K\u{1B}[1K\u{1B}[K\u{1B}[2J\u{1B}[3J\u{1B}[1;5r\u{1B}M\u{1B}[r\u{1B}[31m\u{1B}[39m\u{1B}[48;5;42m\u{1B}[49m\u{1B}[1m\u{1B}[22m\u{1B}[3m\u{1B}[23m\u{1B}[4m\u{1B}[24m\u{1B}[7m\u{1B}[27m\u{1B}[0m\u{1B}[>3u\u{1B}[<1u\u{1B}7\u{1B}8\u{1B}[6 q\u{1B}[0 q\u{1B}]52;c;5L2g5aW9\u{1B}\\\u{1B}]52;c;\u{1B}\\\u{1B}]8;id=doc-1;https://example.com\u{1B}\\Docs\u{1B}]8;;\u{1B}\\\u{1B}]9;4;1;42\u{1B}\\\u{1B}]9;4;0;0\u{1B}\\\u{1B}[?25h\u{1B}[?7l\u{1B}[?1004l\u{1B}[?2004l\u{1B}[?2026l\u{1B}[?1049l",
   )
 }
 
@@ -116,5 +118,21 @@ test "encode progress commands writes all OSC 9;4 states with clamping" {
       SetProgress(Hidden),
     ]),
     b"\x1b]9;4;3;0\x1b\\\x1b]9;4;1;42\x1b\\\x1b]9;4;2;0\x1b\\\x1b]9;4;4;100\x1b\\\x1b]9;4;0;0\x1b\\",
+  )
+}
+
+///|
+test "encode cursor style commands writes all DECSCUSR shapes" {
+  @debug.assert_eq(
+    encode_commands([
+      SetCursorStyle(Default),
+      SetCursorStyle(BlinkingBlock),
+      SetCursorStyle(SteadyBlock),
+      SetCursorStyle(BlinkingUnderline),
+      SetCursorStyle(SteadyUnderline),
+      SetCursorStyle(BlinkingBar),
+      SetCursorStyle(SteadyBar),
+    ]),
+    b"\x1b[0 q\x1b[1 q\x1b[2 q\x1b[3 q\x1b[4 q\x1b[5 q\x1b[6 q",
   )
 }

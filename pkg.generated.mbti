@@ -37,6 +37,7 @@ pub(all) enum Command {
   ShowCursor
   SaveCursor
   RestoreCursor
+  SetCursorStyle(CursorStyle)
   CursorUp(Int32)
   CursorDown(Int32)
   CursorForward(Int32)
@@ -72,6 +73,17 @@ pub(all) enum Command {
 pub struct CursorPosition {
   row : Int32
   col : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum CursorStyle {
+  Default
+  BlinkingBlock
+  SteadyBlock
+  BlinkingUnderline
+  SteadyUnderline
+  BlinkingBar
+  SteadyBar
 }
 
 #derive(Eq, @debug.Debug)
@@ -160,6 +172,7 @@ pub async fn Tty::set_background(Self, @color.Color) -> Unit
 pub async fn Tty::set_bold(Self) -> Unit
 pub async fn Tty::set_clipboard(Self, StringView) -> Unit
 pub async fn Tty::set_cursor_position(Self, Int32, Int32) -> Unit
+pub async fn Tty::set_cursor_style(Self, CursorStyle) -> Unit
 pub async fn Tty::set_foreground(Self, @color.Color) -> Unit
 pub async fn Tty::set_italic(Self) -> Unit
 pub async fn Tty::set_progress(Self, ProgressState) -> Unit
@@ -170,6 +183,7 @@ pub async fn Tty::show_cursor(Self) -> Unit
 pub fn Tty::window_size(Self) -> WindowSize raise @os_error.OSError
 pub async fn[T] Tty::with_alt_screen(Self, async () -> T) -> T
 pub async fn[T] Tty::with_bracketed_paste(Self, async () -> T) -> T
+pub async fn[T] Tty::with_cursor_style(Self, CursorStyle, async () -> T) -> T
 pub async fn[T] Tty::with_focus_tracking(Self, async () -> T) -> T
 pub async fn[T] Tty::with_hyperlink(Self, StringView, id? : StringView, async () -> T) -> T
 pub async fn[T] Tty::with_keyboard_enhancements(Self, KeyboardEnhancementFlags, async () -> T) -> T

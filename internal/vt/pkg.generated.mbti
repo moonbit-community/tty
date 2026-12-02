@@ -19,6 +19,20 @@ pub fn cursor_forward(Int32) -> Bytes
 
 pub fn cursor_position(Int32, Int32) -> Bytes
 
+pub let cursor_style_blinking_bar : Bytes
+
+pub let cursor_style_blinking_block : Bytes
+
+pub let cursor_style_blinking_underline : Bytes
+
+pub let cursor_style_default : Bytes
+
+pub let cursor_style_steady_bar : Bytes
+
+pub let cursor_style_steady_block : Bytes
+
+pub let cursor_style_steady_underline : Bytes
+
 pub fn cursor_up(Int32) -> Bytes
 
 pub let disable_auto_wrap : Bytes

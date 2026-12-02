@@ -322,6 +322,58 @@ pub async fn Tty::restore_cursor(self : Self) -> Unit {
 }
 
 ///|
+/// Terminal cursor shape selected by DECSCUSR (`CSI Ps SP q`).
+#derive(Eq, Debug)
+pub(all) enum CursorStyle {
+  Default
+  BlinkingBlock
+  SteadyBlock
+  BlinkingUnderline
+  SteadyUnderline
+  BlinkingBar
+  SteadyBar
+}
+
+///|
+fn cursor_style_bytes(style : CursorStyle) -> Bytes {
+  match style {
+    Default => @vt.cursor_style_default
+    BlinkingBlock => @vt.cursor_style_blinking_block
+    SteadyBlock => @vt.cursor_style_steady_block
+    BlinkingUnderline => @vt.cursor_style_blinking_underline
+    SteadyUnderline => @vt.cursor_style_steady_underline
+    BlinkingBar => @vt.cursor_style_blinking_bar
+    SteadyBar => @vt.cursor_style_steady_bar
+  }
+}
+
+///|
+/// Set the terminal cursor style using DECSCUSR (`CSI Ps SP q`).
+///
+/// Terminals that do not support DECSCUSR ignore the sequence. The package
+/// does not track the previous cursor style.
+pub async fn Tty::set_cursor_style(self : Self, style : CursorStyle) -> Unit {
+  self.write(cursor_style_bytes(style))
+}
+
+///|
+/// Run `f` with a temporary cursor style and restore `CursorStyle::Default`
+/// on return, error, or cancellation.
+///
+/// Because DECSCUSR does not maintain a cursor-style stack, exit always
+/// restores the terminal's configured default (`CSI 0 SP q`) rather than a
+/// previously active custom style.
+pub async fn[T] Tty::with_cursor_style(
+  self : Self,
+  style : CursorStyle,
+  f : async () -> T,
+) -> T {
+  self.set_cursor_style(style)
+  defer @async.protect_from_cancel(() => self.set_cursor_style(Default))
+  f()
+}
+
+///|
 /// Set the system clipboard to `text` (xterm OSC 52).
 ///
 /// An empty `text` clears the clipboard. Terminals that do not support OSC 52,
