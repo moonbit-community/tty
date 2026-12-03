@@ -4,6 +4,7 @@
 /// Unsupported, malformed, invalid UTF-8, or unclosed sequences are preserved
 /// as `Unknown` bytes instead of becoming decoder errors.
 #derive(Eq, Debug)
+#non_exhaustive
 pub(all) enum InputEvent {
   Key(KeyEvent)
   Mouse(MouseEvent)

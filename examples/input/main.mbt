@@ -232,6 +232,7 @@ fn describe_input(input : @tty/input.InputEvent) -> String {
     FocusIn => "event: FocusIn"
     FocusOut => "event: FocusOut"
     Mouse(mouse) => describe_mouse(mouse)
+    @tty/input.InputEvent::.. => "event: \{Repr(input)}"
   }
 }
 

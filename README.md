@@ -121,16 +121,8 @@ async fn main {
     tty.write("press q to quit\r\n")
     while true {
       match tty.read_event() {
-        Input(Key(key)) =>
-          match key.code {
-            Char('q') => break
-            _ => ()
-          }
-        Input(Paste(_)) => ()
-        Input(Mouse(_)) => ()
-        Input(FocusIn) => ()
-        Input(FocusOut) => ()
-        Input(Unknown(_)) => ()
+        Input(Key({ code: Char('q'), .. })) => break
+        Input(_) => ()
         Resize(_) => ()
       }
     }
