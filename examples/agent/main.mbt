@@ -1383,9 +1383,7 @@ async fn run_agent(tty : @tty.Tty) -> Unit {
                 tty, viewport_top, old_editor, editor, "", size,
               )
             }
-            Input(Mouse(_)) => ()
-            Input(FocusIn) => ()
-            Input(FocusOut) => ()
+            Input(_) => ()
             Resize(_) =>
               viewport_top = redraw_input(
                 tty, viewport_top, editor, editor, "", size,

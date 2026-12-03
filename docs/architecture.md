@@ -44,10 +44,10 @@ operations:
 - DECSCUSR cursor style commands through `Tty` (`set_cursor_style`,
   `with_cursor_style`, and `Command::SetCursorStyle`), without tracking the
   previous cursor style
-- inert `Command` values for batched output through `Tty::execute`; `Command`
-  is `#non_exhaustive` so a new variant stays additive for downstream matches,
-  and `Command` and the other root value types derive `Eq` and `Debug` so
-  callers can compare and snapshot them in tests
+- inert `Command` values for batched output through `Tty::execute`. The
+  `#non_exhaustive` attribute requires downstream callers that enumerate
+  the current commands to supply a `Command::..` fallback. `Command` and the
+  other root value types derive `Eq` and `Debug` for comparisons and snapshots
 - system clipboard write (OSC 52) through `Tty`, without reading the clipboard
   back or detecting terminal support
 - OSC 8 hyperlinks through `Tty` (`begin_hyperlink`, `end_hyperlink`,
@@ -150,6 +150,11 @@ Current shape:
 
 - `InputEvent` contains key events, complete valid UTF-8 bracketed paste
   payloads, SGR mouse events, focus events, and unknown byte sequences.
+  It is `#non_exhaustive` because the decoder may recognize more kinds of
+  input. Callers that enumerate the current cases must include an
+  `InputEvent::..` fallback. A caller interested only in keys can match
+  `Key(key)` and use `_` for the rest. The root `Event` remains exhaustive
+  over `Input` and `Resize`.
 - `KeyEvent` contains a logical key code, key modifiers, event kind, event
   state, optional decoded text, and optional kitty alternate-key metadata.
 - `KeyModifiers` is opaque and exposes accessors for Shift, Alt, Ctrl, and

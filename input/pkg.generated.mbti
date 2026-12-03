@@ -10,6 +10,7 @@ import {
 // Errors
 
 // Types and methods
+#non_exhaustive
 #derive(Eq, @debug.Debug)
 pub(all) enum InputEvent {
   Key(KeyEvent)
