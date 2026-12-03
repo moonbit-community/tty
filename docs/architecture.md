@@ -45,8 +45,9 @@ operations:
   `with_cursor_style`, and `Command::SetCursorStyle`), without tracking the
   previous cursor style
 - inert `Command` values for batched output through `Tty::execute`; `Command`
-  and the other root value types derive `Eq` and `Debug` so callers can compare
-  and snapshot them in tests
+  is `#non_exhaustive` so a new variant stays additive for downstream matches,
+  and `Command` and the other root value types derive `Eq` and `Debug` so
+  callers can compare and snapshot them in tests
 - system clipboard write (OSC 52) through `Tty`, without reading the clipboard
   back or detecting terminal support
 - OSC 8 hyperlinks through `Tty` (`begin_hyperlink`, `end_hyperlink`,

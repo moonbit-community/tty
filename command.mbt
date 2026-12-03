@@ -4,6 +4,7 @@
 /// A `Command` is inert data. It only writes bytes when passed to
 /// `Tty::execute`.
 #derive(Eq, Debug)
+#non_exhaustive
 pub(all) enum Command {
   Print(StringView)
   SetClipboard(StringView)
