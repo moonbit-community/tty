@@ -35,7 +35,9 @@ pub fn EventReader::new() -> EventReader {
 /// Read one terminal stream event from `source`.
 ///
 /// `esc_timeout_ms` is the short wait used after an event has started to
-/// disambiguate standalone Esc and incomplete multi-byte sequences.
+/// disambiguate standalone Esc and incomplete multi-byte sequences. Once a
+/// bracketed paste starts (`CSI 200 ~`), payload reading waits for `CSI 201 ~`
+/// without applying `esc_timeout_ms`.
 pub async fn[R : ByteReader] EventReader::read_event(
   self : EventReader,
   source : R,
@@ -307,7 +309,7 @@ async fn[R : ByteReader] read_csi(
       0x20..<0x30 => seen_intermediate = true
       0x40..<0x7f =>
         break if is_bracketed_paste_start(reader.view()) {
-          read_bracketed_paste(reader, source, esc_timeout_ms~)
+          read_bracketed_paste(reader, source)
         } else {
           parse_csi(reader.view())
         }
@@ -328,15 +330,10 @@ fn is_bracketed_paste_start(csi : BytesView) -> Bool {
 async fn[R : ByteReader] read_bracketed_paste(
   reader : EventReader,
   source : R,
-  esc_timeout_ms~ : Int32,
 ) -> Event {
   for ;; {
-    guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte(source))
-      is Some(_) else {
-      return Input(Unknown(reader.view().to_owned()))
-    }
-    let view = reader.view()
-    if parse_bracketed_paste(view) is Some(event) {
+    ignore(reader.read_byte(source))
+    if parse_bracketed_paste(reader.view()) is Some(event) {
       return event
     }
   }
