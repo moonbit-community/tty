@@ -942,12 +942,51 @@ async test "decode invalid utf8 bracketed paste as unknown" {
 }
 
 ///|
-async test "decode unclosed bracketed paste as unknown after timeout" {
-  with_delayed_input(b"\x1b[200~hello", b"", 50, events => {
+async test "decode delayed bracketed paste across chunks beyond esc timeout" {
+  with_delayed_input(b"\x1b[200~hello", b" world\x1b[201~a", 50, events => {
     @debug.assert_eq(
       events.read_event(esc_timeout_ms=10),
-      input_unknown(b"\x1b[200~hello"),
+      input_paste("hello world"),
     )
+    @debug.assert_eq(
+      events.read_event(esc_timeout_ms=10),
+      input_key(KeyEvent(Char('a'), text="a")),
+    )
+  })
+}
+
+///|
+async test "decode bracketed paste with delayed closing marker" {
+  with_delayed_input(b"\x1b[200~hello\x1b[20", b"1~", 50, events => {
+    @debug.assert_eq(events.read_event(esc_timeout_ms=10), input_paste("hello"))
+  })
+}
+
+///|
+async test "cancelled bracketed paste preserves buffered bytes" {
+  with_delayed_input(b"\x1b[200~hello", b" world\x1b[201~", 50, events => {
+    let result = @async.with_timeout_opt(15, () => {
+      events.read_event(esc_timeout_ms=10)
+    })
+    @debug.assert_eq(result, None)
+    @debug.assert_eq(
+      events.read_event(esc_timeout_ms=10),
+      input_paste("hello world"),
+    )
+  })
+}
+
+///|
+async test "unclosed bracketed paste raises on eof" {
+  with_input(b"\x1b[200~hello", events => {
+    let mut closed = false
+    try ignore(events.read_event(esc_timeout_ms=10)) catch {
+      @io.ReaderClosed => closed = true
+      err => raise err
+    } noraise {
+      _ => ()
+    }
+    @debug.assert_eq(closed, true)
   })
 }
 
