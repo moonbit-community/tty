@@ -41,16 +41,16 @@ async test "Tty::open() when controlling tty is available" {
 ///|
 test "command values compare structurally" {
   let commands : Array[@tty.Command] = [
-    CursorPosition(3, 4),
+    SetCursorPosition(row=3, col=4),
     Print("hello"),
     SetForeground(Basic(Red)),
   ]
   @debug.assert_eq(commands, [
-    CursorPosition(3, 4),
+    SetCursorPosition(row=3, col=4),
     Print("hello"),
     SetForeground(Basic(Red)),
   ])
-  assert_true(commands != [CursorPosition(3, 5), Print("hello")])
+  assert_true(commands != [SetCursorPosition(row=3, col=5), Print("hello")])
   assert_true(@tty.Command::Print("a") != Print("b"))
 }
 
@@ -58,7 +58,7 @@ test "command values compare structurally" {
 test "command values debug print" {
   let commands : Array[@tty.Command] = [
     HideCursor,
-    CursorPosition(3, 4),
+    SetCursorPosition(row=3, col=4),
     Print("hello"),
     SetBackground(Indexed(42)),
     PushKeyboardEnhancementFlags(@tty.KeyboardEnhancementFlags::disambiguate()),
@@ -68,7 +68,7 @@ test "command values debug print" {
     content=(
       #|[
       #|  HideCursor,
-      #|  CursorPosition(3, 4),
+      #|  SetCursorPosition(row=3, col=4),
       #|  Print(<StringView: "hello">),
       #|  SetBackground(Indexed(42)),
       #|  PushKeyboardEnhancementFlags({ bits: 1 }),

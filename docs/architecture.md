@@ -44,6 +44,10 @@ operations:
 - DECSCUSR cursor style commands through `Tty` (`set_cursor_style`,
   `with_cursor_style`, and `Command::SetCursorStyle`), without tracking the
   previous cursor style
+- absolute cursor placement through `Tty::set_cursor_position` and
+  `Command::SetCursorPosition(row~, col~)`, named so it is not confused with
+  the `CursorPosition` report value; the fields stay labeled to keep row and
+  column apart at call sites
 - inert `Command` values for batched output through `Tty::execute`. The
   `#non_exhaustive` attribute requires downstream callers that enumerate
   the current commands to supply a `Command::..` fallback. `Command` and the

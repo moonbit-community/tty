@@ -46,7 +46,7 @@ pub(all) enum Command {
   CursorNextLine(Int32)
   CursorPrevLine(Int32)
   CursorHorizontalAbsolute(Int32)
-  CursorPosition(Int32, Int32)
+  SetCursorPosition(row~ : Int32, col~ : Int32)
   EraseLineAll
   EraseLineLeft
   EraseLineRight
