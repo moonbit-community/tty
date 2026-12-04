@@ -35,7 +35,7 @@ pub(all) enum Command {
   CursorNextLine(Int32)
   CursorPrevLine(Int32)
   CursorHorizontalAbsolute(Int32)
-  CursorPosition(Int32, Int32)
+  SetCursorPosition(row~ : Int32, col~ : Int32)
   EraseLineAll
   EraseLineLeft
   EraseLineRight
@@ -94,7 +94,7 @@ fn Command::write_to(self : Command, buf : @buffer.Buffer) -> Unit {
     CursorNextLine(n) => @vt.write_cursor_next_line(buf, n)
     CursorPrevLine(n) => @vt.write_cursor_prev_line(buf, n)
     CursorHorizontalAbsolute(n) => @vt.write_cursor_horizontal_absolute(buf, n)
-    CursorPosition(row, col) => @vt.write_cursor_position(buf, row, col)
+    SetCursorPosition(row~, col~) => @vt.write_cursor_position(buf, row, col)
     EraseLineAll => buf.write_bytesview(@vt.erase_line_all)
     EraseLineLeft => buf.write_bytesview(@vt.erase_line_left)
     EraseLineRight => buf.write_bytesview(@vt.erase_line_right)

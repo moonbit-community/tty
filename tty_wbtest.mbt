@@ -34,7 +34,7 @@ test "encode commands writes batch sequences" {
       CursorNextLine(6),
       CursorPrevLine(7),
       CursorHorizontalAbsolute(8),
-      CursorPosition(3, 4),
+      SetCursorPosition(row=3, col=4),
       EraseLineAll,
       EraseLineLeft,
       EraseLineRight,
