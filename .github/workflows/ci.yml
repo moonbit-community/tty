@@ -1,11 +1,9 @@
 name: CI
 
 on:
+  # Always trigger on pull_request so the required `ci` gate job always reports
+  # status; doc-only pull requests skip the OS test matrix inside `scope`.
   pull_request:
-    paths-ignore:
-      - "docs/**"
-      - "**/README.md"
-      - "AGENTS.md"
   push:
     branches:
       - main
@@ -23,8 +21,47 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  scope:
+    name: scope
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: Checkout
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Decide whether this pull request needs full CI
+        id: check
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "not a pull request; running full CI"
+            exit 0
+          fi
+          changed="$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")"
+          if [ -z "$changed" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "no changed files in this pull request"
+            exit 0
+          fi
+          non_doc="$(grep -Ev '^(docs/|AGENTS\.md$|(.*/)?README\.md$|$)' <<<"$changed" || true)"
+          if [ -z "$non_doc" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "only docs, README, or AGENTS.md changed; skipping full CI"
+            exit 0
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+          echo "running full CI because this pull request changes:"
+          printf '%s\n' "$non_doc"
+
   test:
     name: ${{ matrix.os }}
+    needs: scope
+    if: needs.scope.outputs.run == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -98,3 +135,26 @@ jobs:
       - name: Verify generated files are current
         if: runner.os == 'Linux'
         run: git diff --exit-code
+
+  ci:
+    name: ci
+    needs: [scope, test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check CI outcome
+        shell: bash
+        run: |
+          if [ "${{ needs.scope.result }}" != "success" ]; then
+            echo "scope job did not succeed: ${{ needs.scope.result }}" >&2
+            exit 1
+          fi
+          if [ "${{ needs.scope.outputs.run }}" = "false" ]; then
+            echo "doc-only pull request; full CI skipped"
+            exit 0
+          fi
+          if [ "${{ needs.test.result }}" != "success" ]; then
+            echo "test job did not succeed: ${{ needs.test.result }}" >&2
+            exit 1
+          fi
+          echo "all required CI checks passed"
