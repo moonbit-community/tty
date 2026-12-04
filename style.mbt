@@ -527,6 +527,18 @@ pub async fn Tty::cursor_back(self : Self, n : Int32) -> Unit {
 }
 
 ///|
+/// Erase from the cursor to the end of the current line (EL 0), ECMA-48.
+pub async fn Tty::erase_line_right(self : Self) -> Unit {
+  self.write(@vt.erase_line_right)
+}
+
+///|
+/// Erase from the start of the current line to the cursor (EL 1), ECMA-48.
+pub async fn Tty::erase_line_left(self : Self) -> Unit {
+  self.write(@vt.erase_line_left)
+}
+
+///|
 /// Erase the entire current line (EL 2), ECMA-48.
 pub async fn Tty::erase_line_all(self : Self) -> Unit {
   self.write(@vt.erase_line_all)
