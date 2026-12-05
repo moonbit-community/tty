@@ -124,20 +124,32 @@ pub(all) enum KeyEventKind {
 }
 
 #derive(Eq, @debug.Debug)
-type KeyEventState
+pub struct KeyEventState {
+  keypad : Bool
+  caps_lock : Bool
+  num_lock : Bool
+}
 #alias(new, deprecated)
 pub fn KeyEventState::KeyEventState(keypad? : Bool, caps_lock? : Bool, num_lock? : Bool) -> Self
 pub fn KeyEventState::caps_lock(Self) -> Bool
 pub fn KeyEventState::keypad(Self) -> Bool
 pub fn KeyEventState::num_lock(Self) -> Bool
 
-#derive(Eq, @debug.Debug)
-type KeyModifiers
+#derive(Eq, Hash, @debug.Debug)
+pub struct KeyModifiers {
+  shift : Bool
+  alt : Bool
+  ctrl : Bool
+  meta : Bool
+  super_ : Bool
+  hyper : Bool
+}
 #alias(new, deprecated)
 pub fn KeyModifiers::KeyModifiers(shift? : Bool, alt? : Bool, ctrl? : Bool, meta? : Bool, super_? : Bool, hyper? : Bool) -> Self
 pub fn KeyModifiers::alt(Self) -> Bool
 pub fn KeyModifiers::ctrl(Self) -> Bool
 pub fn KeyModifiers::hyper(Self) -> Bool
+pub fn KeyModifiers::is_empty(Self) -> Bool
 pub fn KeyModifiers::meta(Self) -> Bool
 pub fn KeyModifiers::shift(Self) -> Bool
 pub fn KeyModifiers::super_(Self) -> Bool
