@@ -182,17 +182,31 @@ pub(all) enum ModifierKeyCode {
 }
 
 ///|
-/// Opaque set of key modifiers.
-#derive(Eq, Debug)
-struct KeyModifiers {
-  bits : Int32
+/// Set of key modifiers.
+///
+/// The fields are readable and pattern-matchable outside the package.
+/// Construct a set with `KeyModifiers(shift=true, ...)`, which keeps default
+/// arguments so adding a modifier later does not break callers.
+#derive(Eq, Debug, Hash)
+pub struct KeyModifiers {
+  shift : Bool
+  alt : Bool
+  ctrl : Bool
+  meta : Bool
+  super_ : Bool
+  hyper : Bool
 }
 
 ///|
-/// Opaque set of keyboard event state flags.
+/// Set of keyboard event state flags.
+///
+/// The fields are readable and pattern-matchable outside the package.
+/// Construct a set with `KeyEventState(keypad=true, ...)`.
 #derive(Eq, Debug)
-struct KeyEventState {
-  bits : Int32
+pub struct KeyEventState {
+  keypad : Bool
+  caps_lock : Bool
+  num_lock : Bool
 }
 
 ///|
@@ -206,62 +220,54 @@ pub fn KeyModifiers::KeyModifiers(
   super_~ : Bool = false,
   hyper~ : Bool = false,
 ) -> KeyModifiers {
-  let mut bits = 0
-  if shift {
-    bits = bits | 1
-  }
-  if alt {
-    bits = bits | 2
-  }
-  if ctrl {
-    bits = bits | 4
-  }
-  if meta {
-    bits = bits | 8
-  }
-  if super_ {
-    bits = bits | 16
-  }
-  if hyper {
-    bits = bits | 32
-  }
-  { bits, }
+  { shift, alt, ctrl, meta, super_, hyper, }
+}
+
+///|
+/// Return whether no modifier is set.
+pub fn KeyModifiers::is_empty(self : KeyModifiers) -> Bool {
+  !self.shift &&
+  !self.alt &&
+  !self.ctrl &&
+  !self.meta &&
+  !self.super_ &&
+  !self.hyper
 }
 
 ///|
 /// Return whether the Shift modifier is set.
 pub fn KeyModifiers::shift(self : KeyModifiers) -> Bool {
-  (self.bits & 1) != 0
+  self.shift
 }
 
 ///|
 /// Return whether the Alt modifier is set.
 pub fn KeyModifiers::alt(self : KeyModifiers) -> Bool {
-  (self.bits & 2) != 0
+  self.alt
 }
 
 ///|
 /// Return whether the Ctrl modifier is set.
 pub fn KeyModifiers::ctrl(self : KeyModifiers) -> Bool {
-  (self.bits & 4) != 0
+  self.ctrl
 }
 
 ///|
 /// Return whether the Meta modifier is set.
 pub fn KeyModifiers::meta(self : KeyModifiers) -> Bool {
-  (self.bits & 8) != 0
+  self.meta
 }
 
 ///|
 /// Return whether the Super modifier is set.
 pub fn KeyModifiers::super_(self : KeyModifiers) -> Bool {
-  (self.bits & 16) != 0
+  self.super_
 }
 
 ///|
 /// Return whether the Hyper modifier is set.
 pub fn KeyModifiers::hyper(self : KeyModifiers) -> Bool {
-  (self.bits & 32) != 0
+  self.hyper
 }
 
 ///|
@@ -272,35 +278,25 @@ pub fn KeyEventState::KeyEventState(
   caps_lock~ : Bool = false,
   num_lock~ : Bool = false,
 ) -> KeyEventState {
-  let mut bits = 0
-  if keypad {
-    bits = bits | 1
-  }
-  if caps_lock {
-    bits = bits | 2
-  }
-  if num_lock {
-    bits = bits | 4
-  }
-  { bits, }
+  { keypad, caps_lock, num_lock, }
 }
 
 ///|
 /// Return whether the event originated from the keypad.
 pub fn KeyEventState::keypad(self : KeyEventState) -> Bool {
-  (self.bits & 1) != 0
+  self.keypad
 }
 
 ///|
 /// Return whether Caps Lock was active for the key event.
 pub fn KeyEventState::caps_lock(self : KeyEventState) -> Bool {
-  (self.bits & 2) != 0
+  self.caps_lock
 }
 
 ///|
 /// Return whether Num Lock was active for the key event.
 pub fn KeyEventState::num_lock(self : KeyEventState) -> Bool {
-  (self.bits & 4) != 0
+  self.num_lock
 }
 
 ///|

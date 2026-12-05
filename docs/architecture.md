@@ -161,8 +161,11 @@ Current shape:
   over `Input` and `Resize`.
 - `KeyEvent` contains a logical key code, key modifiers, event kind, event
   state, optional decoded text, and optional kitty alternate-key metadata.
-- `KeyModifiers` is opaque and exposes accessors for Shift, Alt, Ctrl, and
-  Meta, Super, and Hyper.
+- `KeyModifiers` and `KeyEventState` are readable structs: their fields are
+  readable and pattern-matchable, while construction stays behind the
+  labelled `KeyModifiers(...)` / `KeyEventState(...)` constructors and the
+  per-flag accessors stay. `KeyModifiers` also derives `Hash` and exposes an
+  `is_empty` check.
 - Unsupported or intentionally unmodeled user input sequences should become
   `Unknown` input events rather than hard errors.
 
