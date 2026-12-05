@@ -1,0 +1,28 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/tty/examples/pager/internal/content"
+
+import {
+  "moonbit-community/tty/examples/pager/internal/line",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+type Content
+pub fn Content::Content(Int32) -> Self
+pub fn Content::after_window(Self) -> Int32
+pub fn Content::before_window(Self) -> Int32
+pub fn Content::get_text(Self, Int32) -> String?
+pub fn Content::move_window(Self, Int32) -> Unit
+pub fn Content::push_back_line(Self, @line.Line) -> Unit
+pub fn Content::push_front_line(Self, @line.Line) -> Unit
+pub fn Content::set_window(Self, Int32) -> Unit
+pub fn Content::shrink_back(Self, Int32) -> Int64
+pub fn Content::shrink_front(Self, Int32) -> Int64
+pub fn Content::window(Self) -> Int32
+
+// Type aliases
+
+// Traits

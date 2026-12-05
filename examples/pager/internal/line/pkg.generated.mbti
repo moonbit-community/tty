@@ -1,0 +1,18 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/tty/examples/pager/internal/line"
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct Line {
+  head : Int64
+  tail : Int64
+  text : String
+}
+pub fn Line::Line(head~ : Int64, tail~ : Int64, String) -> Self
+
+// Type aliases
+
+// Traits
