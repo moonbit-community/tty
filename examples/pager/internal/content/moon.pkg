@@ -1,0 +1,4 @@
+import {
+  "moonbitlang/core/deque",
+  "moonbit-community/tty/examples/pager/internal/line",
+}
