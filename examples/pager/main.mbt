@@ -4,6 +4,8 @@ priv enum Command {
   Down(Int32)
   Left(Int32)
   Right(Int32)
+  LineStart
+  LineEnd
   Quit
   Top
   Bottom
@@ -20,8 +22,7 @@ fn Command::parse(self : Command, keys : Array[Key]) -> Command {
   }
   let mut n = 0
   for key in keys {
-    let c = key.code
-    guard c >= '0' && c <= '9' else { return self }
+    guard key.code is Char(c) && c >= '0' && c <= '9' else { return self }
     n = if n >= 99_999_999 {
       999_999_999
     } else {
@@ -46,19 +47,23 @@ fn Command::parse(self : Command, keys : Array[Key]) -> Command {
 ///|
 #derive(Eq, Hash)
 priv struct Key {
-  code : Char
+  code : @input.KeyCode
   ctrl : Bool
 }
 
 ///|
-fn Key::Key(code : Char, ctrl~ : Bool = false) -> Key {
+fn Key::Key(code : @input.KeyCode, ctrl~ : Bool = false) -> Key {
   { code, ctrl, }
 }
 
 ///|
-fn Key::parse(key : @input.KeyEvent) -> Key? {
-  guard key.code is Char(code) else { return None }
-  Some({ code, ctrl: key.modifiers.ctrl(), })
+fn Key::char(code : Char, ctrl~ : Bool = false) -> Key {
+  { code: Char(code), ctrl, }
+}
+
+///|
+fn Key::parse(key : @input.KeyEvent) -> Key {
+  { code: key.code, ctrl: key.modifiers.ctrl(), }
 }
 
 ///|
@@ -93,9 +98,9 @@ fn Dispatcher::dispatch(
   let commands = []
   for event in events {
     match event {
-      Input(Key(key_event)) =>
-        if Key::parse(key_event) is Some(key) &&
-          self.pending.get(key) is Some(binding) {
+      Input(Key(key_event)) => {
+        let key = Key::parse(key_event)
+        if self.pending.get(key) is Some(binding) {
           match binding {
             Continue(cont) => {
               self.pending = cont
@@ -114,6 +119,7 @@ fn Dispatcher::dispatch(
           self.keys.clear()
           self.deadline = None
         }
+      }
       Input(Mouse({ kind: Scroll(Up), .. })) => commands.push(Up(1))
       Input(Mouse({ kind: Scroll(Down), .. })) => commands.push(Down(1))
       Input(_) => ()
@@ -142,25 +148,45 @@ fn main {
   let evq = @async.Queue(kind=DiscardOldest(64))
   pager.read_next(0) |> ignore()
   pager.redraw()
-  let cycle_binding = Continue(Map([]))
-  guard! cycle_binding is Continue(cycle_map)
+  let count_binding = Continue(Map([]))
+  guard! count_binding is Continue(count_map)
   for i in 0..<=9 {
-    let key = Key(('0'.to_int() + i).unsafe_to_char())
-    cycle_map[key] = cycle_binding
+    let key = Key::char(('0'.to_int() + i).unsafe_to_char())
+    count_map[key] = count_binding
   }
-  cycle_map[Key('j')] = Command(Down(1))
-  cycle_map[Key('k')] = Command(Up(1))
-  cycle_map[Key('q')] = Command(Quit)
-  cycle_map[Key('c', ctrl=true)] = Command(Quit)
-  cycle_map[Key('j')] = Command(Down(1))
-  cycle_map[Key('k')] = Command(Up(1))
-  cycle_map[Key('g')] = Continue(Map([(Key('g'), Command(Top))]))
-  cycle_map[Key('G')] = Command(Bottom)
-  cycle_map[Key('u', ctrl=true)] = Command(PageUp(1))
-  cycle_map[Key('d', ctrl=true)] = Command(PageDown(1))
-  cycle_map[Key('h')] = Command(Left(1))
-  cycle_map[Key('l')] = Command(Right(1))
-  let dispatcher = Dispatcher(cycle_map)
+  let countable : Array[(Key, Command)] = [
+    (Key::char('j'), Down(1)),
+    (Key(Down), Down(1)),
+    (Key::char('k'), Up(1)),
+    (Key(Up), Up(1)),
+    (Key::char('h'), Left(1)),
+    (Key(Left), Left(1)),
+    (Key::char('l'), Right(1)),
+    (Key(Right), Right(1)),
+    (Key::char('G'), Bottom),
+    (Key::char('u', ctrl=true), PageUp(1)),
+    (Key(PageUp), PageUp(1)),
+    (Key::char('d', ctrl=true), PageDown(1)),
+    (Key(PageDown), PageDown(1)),
+  ]
+  let root_map : Map[Key, KeyBindings] = Map([])
+  for i in 1..<=9 {
+    let key = Key::char(('0'.to_int() + i).unsafe_to_char())
+    root_map[key] = count_binding
+  }
+  for pair in countable {
+    let (key, cmd) = pair
+    count_map[key] = Command(cmd)
+    root_map[key] = Command(cmd)
+  }
+  root_map[Key::char('0')] = Command(LineStart)
+  root_map[Key(Home)] = Command(LineStart)
+  root_map[Key::char('$')] = Command(LineEnd)
+  root_map[Key(End)] = Command(LineEnd)
+  root_map[Key::char('q')] = Command(Quit)
+  root_map[Key::char('c', ctrl=true)] = Command(Quit)
+  root_map[Key::char('g')] = Continue(Map([(Key::char('g'), Command(Top))]))
+  let dispatcher = Dispatcher(root_map)
   @async.with_task_group <| g => {
     g.spawn_bg() <| () => {
       for ;; {
@@ -188,11 +214,11 @@ fn main {
             Down(k) => pager.move_down(k)
             Left(k) => pager.move_left(k)
             Right(k) => pager.move_right(k)
+            LineStart => pager.goto_line_start()
+            LineEnd => pager.goto_line_end()
             PageUp(k) => pager.move_up(k * pager.content.window())
             PageDown(k) => pager.move_down(k * pager.content.window())
-            Goto(line) => {
-              pager.goto_line((line - 1).to_int64())
-            }
+            Goto(line) => pager.goto_line((line - 1).to_int64())
             Top => pager.goto_top()
             Bottom => pager.goto_bottom()
             Resize(size) => {

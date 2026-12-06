@@ -144,15 +144,76 @@ fn Pager::move_right(self : Pager, by : Int32) -> Unit {
 }
 
 ///|
-async fn Pager::redraw(self : Pager) -> Unit {
-  let commands : Array[@tty.Command] = [BeginSynchronizedUpdate]
-  let window_span = self.content.get_window()
+async fn Pager::read_window_bytes(
+  self : Pager,
+  window_span : @content.Span,
+) -> BytesView {
   let buffer = FixedArray::make(
     (window_span.end - window_span.start).to_int(),
     b'\x00',
   )
   let n = self.file.read_into_full(window_span.start, buffer.mut_view())
-  let window_content = buffer.unsafe_reinterpret_as_bytes().exact_view(end=n)
+  buffer.unsafe_reinterpret_as_bytes().exact_view(end=n)
+}
+
+///|
+fn display_width(text : StringView) -> Int32 {
+  let len = text.length()
+  let mut ascii_width = 0
+  let mut ascii_only = true
+  for i in 0..<len {
+    let unit = text[i].to_int()
+    if unit >= 0x20 && unit < 0x7f {
+      ascii_width += 1
+    } else if unit == '\t'.to_int() {
+      ascii_width += 4
+    } else if unit == '\r'.to_int() || unit == '\n'.to_int() {
+      continue
+    } else {
+      ascii_only = false
+      break
+    }
+  }
+  if ascii_only {
+    return ascii_width
+  }
+  let mut width = 0
+  for g in @segmentation.graphemes(text) {
+    width += match g {
+      "\t" => 4
+      "\r" | "\n" | "\r\n" => 0
+      g => @width.grapheme_width(g)
+    }
+  }
+  width
+}
+
+///|
+fn Pager::goto_line_start(self : Pager) -> Unit {
+  self.column = 0
+}
+
+///|
+async fn Pager::goto_line_end(self : Pager) -> Unit {
+  let window_span = self.content.get_window()
+  let window_content = self.read_window_bytes(window_span)
+  let mut max_width = 0
+  for row in 0..<self.content.window() {
+    if self.content.get_row(row) is Some(row_span) {
+      let start = (row_span.start - window_span.start).to_int()
+      let end = (row_span.end - window_span.start).to_int()
+      let row_text = @utf8.decode_lossy(window_content[start:end])
+      max_width = max_width.max(display_width(row_text))
+    }
+  }
+  self.column = (max_width - self.window_size.cols).max(0)
+}
+
+///|
+async fn Pager::redraw(self : Pager) -> Unit {
+  let commands : Array[@tty.Command] = [BeginSynchronizedUpdate]
+  let window_span = self.content.get_window()
+  let window_content = self.read_window_bytes(window_span)
   for row in 0..<self.content.window() {
     // Cursor position is 1-based.
     commands.push(SetCursorPosition(row=row + 1, col=1))
