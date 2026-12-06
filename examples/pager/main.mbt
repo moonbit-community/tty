@@ -1,10 +1,15 @@
 ///|
-enum Command {
+priv enum Command {
   Up(Int32)
   Down(Int32)
+  Left(Int32)
+  Right(Int32)
   Quit
   Top
   Bottom
+  Goto(Int32)
+  PageUp(Int32)
+  PageDown(Int32)
   Resize(@tty.WindowSize)
 }
 
@@ -29,13 +34,18 @@ fn Command::parse(self : Command, keys : Array[Key]) -> Command {
   match self {
     Up(_) => Up(n)
     Down(_) => Down(n)
+    Left(_) => Left(n)
+    Right(_) => Right(n)
+    PageUp(_) => PageUp(n)
+    PageDown(_) => PageDown(n)
+    Bottom => Goto(n)
     self => self
   }
 }
 
 ///|
-#derive(Debug, Eq, Hash, Compare)
-struct Key {
+#derive(Eq, Hash)
+priv struct Key {
   code : Char
   ctrl : Bool
 }
@@ -52,13 +62,13 @@ fn Key::parse(key : @input.KeyEvent) -> Key? {
 }
 
 ///|
-enum KeyBindings {
+priv enum KeyBindings {
   Continue(Map[Key, KeyBindings])
   Command(Command)
 }
 
 ///|
-struct Dispatcher {
+priv struct Dispatcher {
   saved : Map[Key, KeyBindings]
   mut pending : Map[Key, KeyBindings]
   keys : Array[Key]
@@ -146,6 +156,10 @@ fn main {
   cycle_map[Key('k')] = Command(Up(1))
   cycle_map[Key('g')] = Continue(Map([(Key('g'), Command(Top))]))
   cycle_map[Key('G')] = Command(Bottom)
+  cycle_map[Key('u', ctrl=true)] = Command(PageUp(1))
+  cycle_map[Key('d', ctrl=true)] = Command(PageDown(1))
+  cycle_map[Key('h')] = Command(Left(1))
+  cycle_map[Key('l')] = Command(Right(1))
   let dispatcher = Dispatcher(cycle_map)
   @async.with_task_group <| g => {
     g.spawn_bg() <| () => {
@@ -172,6 +186,13 @@ fn main {
             }
             Up(k) => pager.move_up(k)
             Down(k) => pager.move_down(k)
+            Left(k) => pager.move_left(k)
+            Right(k) => pager.move_right(k)
+            PageUp(k) => pager.move_up(k * pager.content.window())
+            PageDown(k) => pager.move_down(k * pager.content.window())
+            Goto(line) => {
+              pager.goto_line((line - 1).to_int64())
+            }
             Top => pager.goto_top()
             Bottom => pager.goto_bottom()
             Resize(size) => {

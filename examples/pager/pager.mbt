@@ -2,12 +2,28 @@
 const BufferSize : Int32 = 8192
 
 ///|
+const CheckpointStride : Int64 = 4096L
+
+///|
 priv struct Pager {
   tty : @tty.Tty
   file : @fs.File
   content : @content.Content
   buffer : FixedArray[Byte]
+  mut column : Int32
   mut window_size : @tty.WindowSize
+  checkpoints : Array[Int64]
+}
+
+///|
+fn Pager::record_checkpoint(
+  self : Pager,
+  line~ : Int64,
+  offset~ : Int64,
+) -> Unit {
+  if self.checkpoints.length().to_int64() * CheckpointStride == line {
+    self.checkpoints.push(offset)
+  }
 }
 
 ///|
@@ -41,7 +57,9 @@ async fn Pager::open(path : StringView) -> Pager {
     file,
     content: @content.Content(window=window_size.rows - 1, offset=0L),
     buffer: FixedArray::make(BufferSize, b'\x00'),
+    column: 0,
     window_size,
+    checkpoints: [0L],
   }
 }
 
@@ -59,12 +77,21 @@ async fn Pager::read_next(self : Pager, by : Int32) -> Int32 {
     if n == 0 {
       if offset > self.content.end() {
         self.content.push_back(offset)
+        if self.content.end_line() is Some(end_line) {
+          self.record_checkpoint(line=end_line, offset~)
+        }
       }
       break
     }
     for i in 0..<n {
       if self.buffer[i] is b'\n' {
         self.content.push_back(offset + i.to_int64() + 1L)
+        if self.content.end_line() is Some(end_line) {
+          self.record_checkpoint(
+            line=end_line,
+            offset=offset + i.to_int64() + 1L,
+          )
+        }
       }
     }
     offset += n.to_int64()
@@ -107,6 +134,16 @@ async fn Pager::move_up(self : Pager, by : Int32) -> Unit {
 }
 
 ///|
+fn Pager::move_left(self : Pager, by : Int32) -> Unit {
+  self.column = (self.column - by).max(0)
+}
+
+///|
+fn Pager::move_right(self : Pager, by : Int32) -> Unit {
+  self.column += by
+}
+
+///|
 async fn Pager::redraw(self : Pager) -> Unit {
   let commands : Array[@tty.Command] = [BeginSynchronizedUpdate]
   let window_span = self.content.get_window()
@@ -126,7 +163,9 @@ async fn Pager::redraw(self : Pager) -> Unit {
         let end = (row_span.end - window_span.start).to_int()
         @utf8.decode_lossy(window_content[start:end])
       }
-      let mut w = 0
+      let l = self.column
+      let r = self.column + self.window_size.cols
+      let mut c = 0
       let sb = StringBuilder()
       for g in @segmentation.graphemes(row_text) {
         let g = match g {
@@ -135,11 +174,18 @@ async fn Pager::redraw(self : Pager) -> Unit {
           g => g
         }
         let gw = @width.grapheme_width(g)
-        if w + gw > self.window_size.cols {
+        let nc = c + gw
+        if nc > r {
           break
         }
-        w += gw
-        sb.write_stringview(g)
+        if nc > l {
+          if c < l {
+            sb.write_string(String::make(nc - l, ' '))
+          } else {
+            sb.write_stringview(g)
+          }
+        }
+        c = nc
       }
       commands.push(Print(sb.to_string()))
     }
@@ -169,18 +215,61 @@ fn Pager::shrink(self : Pager) -> Unit {
 }
 
 ///|
-fn Pager::goto(self : Pager, offset : Int64) -> Unit {
+fn Pager::goto_offset(self : Pager, offset : Int64) -> Unit {
   self.content.reset(offset)
 }
 
 ///|
+async fn Pager::goto_line(self : Pager, target : Int64) -> Unit {
+  let target = target.max(0L)
+  if self.content.start_line() is Some(start_line) &&
+    self.content.end_line() is Some(end_line) &&
+    target >= start_line &&
+    target < end_line {
+    let delta = (target - start_line).to_int() - self.content.before_window()
+    self.content.move_window(delta)
+    self.read_next(0) |> ignore()
+    return
+  }
+  let ci = (target / CheckpointStride)
+    .to_int()
+    .min(self.checkpoints.length() - 1)
+  let mut line = ci.to_int64() * CheckpointStride
+  let mut offset = self.checkpoints[ci]
+  outer~: while line < target {
+    let n = self.file.at(offset).read_into(self.buffer.mut_view())
+    if n == 0 {
+      self.goto_bottom()
+      return
+    }
+    for i in 0..<n {
+      if self.buffer[i] is b'\n' {
+        line += 1L
+        let no = offset + i.to_int64() + 1L
+        self.record_checkpoint(line~, offset=no)
+        if line == target {
+          offset = no
+          break outer~
+        }
+      }
+    }
+    offset += n.to_int64()
+  }
+  self.content.reset(offset, lineno=target)
+  self.read_next(0) |> ignore
+  if self.content.get_row(0) is None {
+    self.goto_bottom()
+  }
+}
+
+///|
 async fn Pager::goto_bottom(self : Pager) -> Unit {
-  self.goto(self.file.size())
+  self.goto_offset(self.file.size())
   self.move_up(self.content.window())
 }
 
 ///|
 async fn Pager::goto_top(self : Pager) -> Unit {
-  self.goto(0L)
+  self.goto_offset(0L)
   self.read_next(0) |> ignore
 }
