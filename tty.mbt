@@ -2,7 +2,7 @@
 /// Cursor position reported by the terminal.
 ///
 /// Rows and columns are 1-based terminal coordinates.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 pub struct CursorPosition {
   row : Int32
   col : Int32
@@ -10,7 +10,7 @@ pub struct CursorPosition {
 
 ///|
 /// Terminal event reported by the coordinated root `Tty` handle.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 pub(all) enum Event {
   Input(@public_input.InputEvent)
   Resize(WindowSize)

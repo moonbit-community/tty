@@ -1,6 +1,6 @@
 ///|
 /// Terminal window size in rows and columns.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 pub struct WindowSize {
   rows : Int32
   cols : Int32

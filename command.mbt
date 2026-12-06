@@ -3,7 +3,7 @@
 ///
 /// A `Command` is inert data. It only writes bytes when passed to
 /// `Tty::execute`.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 #non_exhaustive
 pub(all) enum Command {
   Print(StringView)
