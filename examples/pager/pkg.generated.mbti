@@ -1,11 +1,23 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "moonbit-community/tty/examples/pager"
 
+import {
+  "moonbitlang/core/debug",
+}
+
 // Values
 
 // Errors
 
 // Types and methods
+type Command
+
+type Dispatcher
+
+#derive(Compare, Eq, Hash, @debug.Debug)
+type Key
+
+type KeyBindings
 
 // Type aliases
 

@@ -1,20 +1,31 @@
 ///|
+#derive(Eq, Debug)
+pub struct Span {
+  start : Int64
+  end : Int64
+}
+
+///|
+pub fn Span::Span(start~ : Int64, end~ : Int64) -> Span {
+  { start, end, }
+}
+
+///|
 struct Content {
-  lines : @deque.Deque[@line.Line]
-  mut head : Int64
-  mut tail : Int64
+  offsets : @deque.Deque[Int64]
   mut anchor : Int32
   mut window : Int32
 }
 
 ///|
-pub fn Content::Content(window : Int32) -> Content {
-  { lines: @deque.Deque([]), head: 0L, tail: 0L, anchor: 0, window, }
+pub fn Content::Content(offset~ : Int64, window~ : Int32) -> Content {
+  let window = window.max(0)
+  { offsets: @deque.Deque([offset]), anchor: 0, window, }
 }
 
 ///|
 pub fn Content::set_window(self : Content, window : Int32) -> Unit {
-  self.window = window
+  self.window = window.max(0)
 }
 
 ///|
@@ -23,31 +34,21 @@ pub fn Content::window(self : Content) -> Int32 {
 }
 
 ///|
-pub fn Content::push_back_line(self : Content, line : @line.Line) -> Unit {
-  guard self.tail == line.head else {
-    abort(
-      "Content::push_back_line: gaps between [\{self.head}, \{self.tail}) and [\{line.head}, \{line.tail})",
-    )
-  }
-  self.lines.push_back(line)
-  self.tail = line.tail
+pub fn Content::push_back(self : Content, offset : Int64) -> Unit {
+  guard! offset > self.end()
+  self.offsets.push_back(offset)
 }
 
 ///|
-pub fn Content::push_front_line(self : Content, line : @line.Line) -> Unit {
-  guard line.tail == self.head else {
-    abort(
-      "Content::push_back_line: gaps between [\{line.head}, \{line.tail}) and [\{self.head}, \{self.tail})",
-    )
-  }
-  self.lines.push_front(line)
-  self.head = line.head
+pub fn Content::push_front(self : Content, offset : Int64) -> Unit {
+  guard! offset < self.start()
+  self.offsets.push_front(offset)
   self.anchor += 1
 }
 
 ///|
 pub fn Content::after_window(self : Content) -> Int32 {
-  self.lines.length() - self.anchor - self.window
+  self.offsets.length() - self.anchor - self.window - 1
 }
 
 ///|
@@ -57,28 +58,63 @@ pub fn Content::before_window(self : Content) -> Int32 {
 
 ///|
 pub fn Content::move_window(self : Content, by : Int32) -> Unit {
-  self.anchor += by
+  let new_anchor = (self.anchor + by).clamp(
+    min=0,
+    max=self.offsets.length() - 1,
+  )
+  self.anchor = new_anchor
 }
 
 ///|
-pub fn Content::get_text(self : Content, i : Int32) -> String? {
-  guard self.lines.get(self.anchor + i) is Some(line) else { None }
-  Some(line.text)
+pub fn Content::get_row(self : Content, row : Int32) -> Span? {
+  guard row >= 0 && row < self.window else { None }
+  let index = self.anchor + row
+  guard self.offsets.get(index) is Some(start) &&
+    self.offsets.get(index + 1) is Some(end) else {
+    None
+  }
+  Some({ start, end, })
 }
 
 ///|
-pub fn Content::shrink_front(self : Content, n : Int32) -> Int64 {
-  while self.before_window() > n && self.lines.pop_front() is Some(line) {
-    self.head = line.tail
+pub fn Content::get_window(self : Content) -> Span {
+  let start = self.offsets[self.anchor]
+  let end_index = (self.anchor + self.window).min(self.offsets.length() - 1)
+  let end = self.offsets[end_index]
+  { start, end, }
+}
+
+///|
+pub fn Content::shrink_front(self : Content, n : Int32) -> Unit {
+  let n = n.max(0)
+  while self.before_window() > n && self.offsets.pop_front() is Some(_) {
     self.anchor -= 1
   }
-  self.head
 }
 
 ///|
-pub fn Content::shrink_back(self : Content, n : Int32) -> Int64 {
-  while self.after_window() > n && self.lines.pop_back() is Some(line) {
-    self.tail = line.head
+pub fn Content::shrink_back(self : Content, n : Int32) -> Unit {
+  let n = n.max(0)
+  while self.after_window() > n && self.offsets.pop_back() is Some(_) {
+    continue
   }
-  self.tail
+}
+
+///|
+pub fn Content::reset(self : Content, offset : Int64) -> Unit {
+  self.offsets.clear()
+  self.offsets.push_back(offset)
+  self.anchor = 0
+}
+
+///|
+pub fn Content::start(self : Content) -> Int64 {
+  guard! self.offsets.front() is Some(start)
+  start
+}
+
+///|
+pub fn Content::end(self : Content) -> Int64 {
+  guard! self.offsets.back() is Some(end)
+  end
 }
