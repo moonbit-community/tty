@@ -118,7 +118,7 @@ const KeyboardReportAssociatedText : Int32 = 16
 
 ///|
 /// Kitty keyboard protocol progressive enhancement flags.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 struct KeyboardEnhancementFlags {
   bits : Int32
 }
@@ -251,7 +251,7 @@ pub async fn[T] Tty::with_kitty_keyboard(self : Self, f : async () -> T) -> T {
 
 ///|
 /// Mouse tracking scope for SGR mouse reports.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 pub(all) enum MouseTrackingMode {
   Click
   Drag
@@ -323,7 +323,7 @@ pub async fn Tty::restore_cursor(self : Self) -> Unit {
 
 ///|
 /// Terminal cursor shape selected by DECSCUSR (`CSI Ps SP q`).
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 pub(all) enum CursorStyle {
   Default
   BlinkingBlock
@@ -439,7 +439,7 @@ pub async fn[T] Tty::with_hyperlink(
 ///
 /// Percentage arguments for `Normal`, `Error`, and `Paused` are clamped to
 /// `0..=100` when encoded.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 pub(all) enum ProgressState {
   Hidden
   Normal(Int32)

@@ -15,7 +15,7 @@ import {
 
 // Types and methods
 #non_exhaustive
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum Command {
   Print(StringView)
   SetClipboard(StringView)
@@ -70,13 +70,13 @@ pub(all) enum Command {
   ResetStyle
 }
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub struct CursorPosition {
   row : Int32
   col : Int32
 }
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum CursorStyle {
   Default
   BlinkingBlock
@@ -87,13 +87,13 @@ pub(all) enum CursorStyle {
   SteadyBar
 }
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum Event {
   Input(@input.InputEvent)
   Resize(WindowSize)
 }
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 type KeyboardEnhancementFlags
 #alias(new, deprecated)
 pub fn KeyboardEnhancementFlags::KeyboardEnhancementFlags(disambiguate_escape_codes? : Bool, report_event_types? : Bool, report_alternate_keys? : Bool, report_all_keys_as_escape_codes? : Bool, report_associated_text? : Bool) -> Self
@@ -106,14 +106,14 @@ pub fn KeyboardEnhancementFlags::report_alternate_keys(Self) -> Bool
 pub fn KeyboardEnhancementFlags::report_associated_text(Self) -> Bool
 pub fn KeyboardEnhancementFlags::report_event_types(Self) -> Bool
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum MouseTrackingMode {
   Click
   Drag
   Motion
 }
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum ProgressState {
   Hidden
   Normal(Int32)
@@ -199,7 +199,7 @@ pub async fn[T] Tty::with_top_bottom_margins(Self, Int32, Int32, async () -> T) 
 pub async fn Tty::write(Self, &@io.Data) -> Unit
 pub async fn Tty::write_hyperlink(Self, StringView, StringView, id? : StringView) -> Unit
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub struct WindowSize {
   rows : Int32
   cols : Int32

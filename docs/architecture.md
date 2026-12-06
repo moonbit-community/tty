@@ -51,7 +51,8 @@ operations:
 - inert `Command` values for batched output through `Tty::execute`. The
   `#non_exhaustive` attribute requires downstream callers that enumerate
   the current commands to supply a `Command::..` fallback. `Command` and the
-  other root value types derive `Eq` and `Debug` for comparisons and snapshots
+  other root value types derive `Eq`, `Debug`, and `Hash` for comparisons,
+  snapshots, and use as map or set keys
 - system clipboard write (OSC 52) through `Tty`, without reading the clipboard
   back or detecting terminal support
 - OSC 8 hyperlinks through `Tty` (`begin_hyperlink`, `end_hyperlink`,
@@ -129,6 +130,9 @@ It should not:
 - decide whether colors should be enabled
 - mutate terminal palettes or query terminal color state
 
+Color values are inert data: they derive `Eq`, `Debug`, and `Hash`, and they
+hold no terminal state.
+
 Root `Tty` methods delegate color-to-SGR byte encoding to `internal/vt` when
 writing to a terminal.
 
@@ -164,8 +168,13 @@ Current shape:
 - `KeyModifiers` and `KeyEventState` are readable structs: their fields are
   readable and pattern-matchable, while construction stays behind the
   labelled `KeyModifiers(...)` / `KeyEventState(...)` constructors and the
-  per-flag accessors stay. `KeyModifiers` also derives `Hash` and exposes an
-  `is_empty` check.
+  per-flag accessors stay. `KeyModifiers` also exposes an `is_empty` check.
+- Every public input value type derives `Eq`, `Debug`, and `Hash`, so callers
+  can key maps and sets on decoded input: `InputEvent`, `KeyEvent`,
+  `KeyEventKind`, `KeyCode`, `KeyEventState`, `KeyModifiers`, `MediaKeyCode`,
+  `ModifierKeyCode`, `MouseEvent`, `MouseEventKind`, `MouseButton`, and
+  `MouseScroll`. The `color` values and the root value types follow the same
+  rule; only `Tty` itself is a handle rather than a value.
 - Unsupported or intentionally unmodeled user input sequences should become
   `Unknown` input events rather than hard errors.
 

@@ -153,3 +153,31 @@ test "cursor style values compare and debug print" {
     ),
   )
 }
+
+///|
+test "command values work as map keys" {
+  let seen : Map[@tty.Command, Int32] = Map([])
+  seen.set(HideCursor, 1)
+  seen.set(Print("hello"), 2)
+  seen.set(CursorUp(3), 3)
+  seen.set(HideCursor, 4)
+  assert_eq(seen.length(), 3)
+  assert_eq(seen.get(HideCursor), Some(4))
+  assert_eq(seen.get(Print("hello")), Some(2))
+  assert_eq(seen.get(ShowCursor), None)
+}
+
+///|
+test "command and flag hashes agree with Eq" {
+  let command : @tty.Command = SetCursorPosition(row=3, col=4)
+  let first = Hasher()
+  first.combine(command)
+  let second = Hasher()
+  second.combine(command)
+  assert_eq(second.finalize(), first.finalize())
+  let flags = Hasher()
+  flags.combine(@tty.KeyboardEnhancementFlags::full())
+  let same_flags = Hasher()
+  same_flags.combine(@tty.KeyboardEnhancementFlags::full())
+  assert_eq(same_flags.finalize(), flags.finalize())
+}

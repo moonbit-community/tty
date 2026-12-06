@@ -11,7 +11,7 @@ import {
 
 // Types and methods
 #non_exhaustive
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum InputEvent {
   Key(KeyEvent)
   Mouse(MouseEvent)
@@ -21,7 +21,7 @@ pub(all) enum InputEvent {
   Unknown(Bytes)
 }
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum KeyCode {
   Char(Char)
   Text
@@ -103,7 +103,7 @@ pub(all) enum KeyCode {
   Modifier(ModifierKeyCode)
 }
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub struct KeyEvent {
   code : KeyCode
   modifiers : KeyModifiers
@@ -116,14 +116,14 @@ pub struct KeyEvent {
 #alias(new, deprecated)
 pub fn KeyEvent::KeyEvent(KeyCode, modifiers? : KeyModifiers, text? : String, kind? : KeyEventKind, state? : KeyEventState, shifted_code? : KeyCode, base_code? : KeyCode) -> Self
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum KeyEventKind {
   Press
   Repeat
   Release
 }
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub struct KeyEventState {
   keypad : Bool
   caps_lock : Bool
@@ -154,7 +154,7 @@ pub fn KeyModifiers::meta(Self) -> Bool
 pub fn KeyModifiers::shift(Self) -> Bool
 pub fn KeyModifiers::super_(Self) -> Bool
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum MediaKeyCode {
   Play
   Pause
@@ -171,7 +171,7 @@ pub(all) enum MediaKeyCode {
   MuteVolume
 }
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum ModifierKeyCode {
   LeftShift
   LeftControl
@@ -189,14 +189,14 @@ pub(all) enum ModifierKeyCode {
   IsoLevel5Shift
 }
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum MouseButton {
   Left
   Middle
   Right
 }
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub struct MouseEvent {
   kind : MouseEventKind
   row : Int32
@@ -206,7 +206,7 @@ pub struct MouseEvent {
 #alias(new, deprecated)
 pub fn MouseEvent::MouseEvent(MouseEventKind, Int32, Int32, modifiers? : KeyModifiers) -> Self
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum MouseEventKind {
   Press(MouseButton)
   Release(MouseButton)
@@ -215,7 +215,7 @@ pub(all) enum MouseEventKind {
   Scroll(MouseScroll)
 }
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum MouseScroll {
   Up
   Down

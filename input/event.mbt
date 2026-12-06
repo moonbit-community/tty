@@ -3,7 +3,7 @@
 ///
 /// Unsupported, malformed, invalid UTF-8, or unclosed sequences are preserved
 /// as `Unknown` bytes instead of becoming decoder errors.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 #non_exhaustive
 pub(all) enum InputEvent {
   Key(KeyEvent)
@@ -23,7 +23,7 @@ pub(all) enum InputEvent {
 /// `shifted_code` and `base_code` are available when kitty keyboard protocol
 /// alternate key reports are enabled. `shifted_code` is the shifted key in the
 /// active layout; `base_code` is the key in a standard PC-101 layout.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 pub struct KeyEvent {
   code : KeyCode
   modifiers : KeyModifiers
@@ -51,7 +51,7 @@ pub fn KeyEvent::KeyEvent(
 
 ///|
 /// Keyboard event action.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 pub(all) enum KeyEventKind {
   Press
   Repeat
@@ -60,7 +60,7 @@ pub(all) enum KeyEventKind {
 
 ///|
 /// Logical key code decoded from terminal input.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 pub(all) enum KeyCode {
   Char(Char)
   Text
@@ -144,7 +144,7 @@ pub(all) enum KeyCode {
 
 ///|
 /// Media key decoded from kitty keyboard functional key reports.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 pub(all) enum MediaKeyCode {
   Play
   Pause
@@ -163,7 +163,7 @@ pub(all) enum MediaKeyCode {
 
 ///|
 /// Modifier key decoded from kitty keyboard functional key reports.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 pub(all) enum ModifierKeyCode {
   LeftShift
   LeftControl
@@ -202,7 +202,7 @@ pub struct KeyModifiers {
 ///
 /// The fields are readable and pattern-matchable outside the package.
 /// Construct a set with `KeyEventState(keypad=true, ...)`.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 pub struct KeyEventState {
   keypad : Bool
   caps_lock : Bool
@@ -303,7 +303,7 @@ pub fn KeyEventState::num_lock(self : KeyEventState) -> Bool {
 /// Decoded mouse event.
 ///
 /// Rows and columns are 1-based terminal cell coordinates.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 pub struct MouseEvent {
   kind : MouseEventKind
   row : Int32
@@ -325,7 +325,7 @@ pub fn MouseEvent::MouseEvent(
 
 ///|
 /// Mouse input action decoded from an SGR mouse report.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 pub(all) enum MouseEventKind {
   Press(MouseButton)
   Release(MouseButton)
@@ -336,7 +336,7 @@ pub(all) enum MouseEventKind {
 
 ///|
 /// Supported mouse buttons.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 pub(all) enum MouseButton {
   Left
   Middle
@@ -345,7 +345,7 @@ pub(all) enum MouseButton {
 
 ///|
 /// Supported mouse scroll directions.
-#derive(Eq, Debug)
+#derive(Eq, Debug, Hash)
 pub(all) enum MouseScroll {
   Up
   Down

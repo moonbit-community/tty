@@ -10,7 +10,7 @@ import {
 // Errors
 
 // Types and methods
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum BasicColor {
   Black
   Red
@@ -30,7 +30,7 @@ pub(all) enum BasicColor {
   BrightWhite
 }
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum Color {
   Default
   Basic(BasicColor)
@@ -38,7 +38,7 @@ pub(all) enum Color {
   Rgb(Int32, Int32, Int32)
 }
 
-#derive(Eq, @debug.Debug)
+#derive(Eq, Hash, @debug.Debug)
 pub(all) struct Rgb16 {
   red : Int32
   green : Int32
