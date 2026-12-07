@@ -4,7 +4,7 @@ import {
 
 import {
   "moonbitlang/async",
-  "moonbitlang/async/io" @async/io,
+  "moonbitlang/core/async/io" @core_io,
   "moonbitlang/core/debug",
   "moonbitlang/core/encoding/utf8",
   "moonbit-community/tty/input" @public_input,

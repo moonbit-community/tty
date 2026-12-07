@@ -1,5 +1,5 @@
 import {
-  "moonbitlang/async/io" @async/io,
+  "moonbitlang/core/async/io" @core_io,
   "moonbit-community/tty",
   "moonbit-community/tty/input" @tty/input,
 }

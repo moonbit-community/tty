@@ -143,6 +143,12 @@ async fn run_open_test(
   assert_true(output.contains("open: ok"))
   assert_true(output.contains("rows: 30"))
   assert_true(output.contains("cols: 100"))
+  if target == "native" {
+    ignore(read_until_or_fail(pty, "reopen-ready"))
+    pty.write(b"ab")
+    let reopen = read_until_or_fail(pty, "reopen-done")
+    assert_true(reopen.contains("reopen: a,b"))
+  }
   debug_inspect(pty.wait(), content="0")
 }
 

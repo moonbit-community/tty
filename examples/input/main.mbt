@@ -262,7 +262,7 @@ async fn run_input_events(tty : @tty.Tty) -> Unit {
   writeln(tty, "Events print as they arrive. Ctrl-C exits.")
   while true {
     let event = tty.read_event(esc_timeout_ms~) catch {
-      @async/io.ReaderClosed => break
+      @core_io.ReaderError::UnexpectedEof => break
       error => raise error
     }
     match event {

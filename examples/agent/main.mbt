@@ -1051,7 +1051,7 @@ async fn read_terminal_events(
 ) -> Unit {
   while true {
     let event = tty.read_event(esc_timeout_ms~) catch {
-      @async/io.ReaderClosed => {
+      @core_io.ReaderError::UnexpectedEof => {
         events.put(TerminalClosed)
         return
       }

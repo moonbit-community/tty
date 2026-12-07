@@ -48,24 +48,16 @@ pub(all) enum Frame {
 }
 
 type Sidecar
-pub async fn Sidecar::_direct_read(Self, FixedArray[Byte], offset~ : Int32, max_len~ : Int32) -> Int32
-pub fn Sidecar::_get_internal_buffer(Self) -> @io.ReaderBuffer
 pub fn Sidecar::close(Self) -> Unit
-pub async fn Sidecar::drop(Self, Int32) -> Int32
 pub fn Sidecar::pid(Self) -> Int32
-pub async fn Sidecar::read(Self, FixedArray[Byte], offset? : Int32, max_len? : Int32) -> Int32
-pub async fn Sidecar::read_all(Self) -> &@io.Data
-pub async fn Sidecar::read_exactly(Self, Int32) -> Bytes
 pub async fn Sidecar::read_frame(Self) -> Frame?
-pub async fn Sidecar::read_some(Self, max_len? : Int32) -> Bytes?
-pub async fn Sidecar::read_until(Self, StringView) -> String?
+pub async fn Sidecar::read_into(Self, MutArrayView[Byte]) -> Int32
 pub async fn Sidecar::set_raw(Self, Bool) -> Unit
 pub fn Sidecar::size(Self) -> (Int32, Int32)
 pub async fn Sidecar::wait(Self) -> Unit nocancel
 pub async fn Sidecar::write(Self, &@io.Data) -> Unit
 pub async fn Sidecar::write_once(Self, Bytes, offset~ : Int32, len~ : Int32) -> Int32
 pub async fn Sidecar::write_reader(Self, &@io.Reader) -> Unit
-pub impl @io.Reader for Sidecar
 pub impl @io.Writer for Sidecar
 
 // Type aliases

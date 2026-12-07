@@ -2,12 +2,15 @@
 const Esc : Byte = b'\x1b'
 
 ///|
-const EventReaderInitialBufferCapacity : Int32 = 8
+const EventReaderInitialBufferCapacity : Int32 = 64
 
 ///|
 /// Async byte source consumed by `EventReader::read_event`.
 pub(open) trait ByteReader {
-  async fn read_byte(Self) -> Byte
+  /// Wait until at least one byte is available and read up to `dst.length()`
+  /// bytes directly into `dst`, returning the number of bytes written (`0` on
+  /// EOF).
+  async fn read_into(Self, MutArrayView[Byte]) -> Int32
 }
 
 ///|
@@ -17,6 +20,7 @@ pub(open) trait ByteReader {
 /// traffic.
 struct EventReader {
   mut data : FixedArray[Byte]
+  mut head : Int32
   mut read : Int32
   mut tail : Int32
 }
@@ -26,6 +30,7 @@ struct EventReader {
 pub fn EventReader::new() -> EventReader {
   {
     data: FixedArray::make(EventReaderInitialBufferCapacity, b'\x00'),
+    head: 0,
     read: 0,
     tail: 0,
   }
@@ -43,8 +48,10 @@ pub async fn[R : ByteReader] EventReader::read_event(
   source : R,
   esc_timeout_ms~ : Int32 = 50,
 ) -> Event {
-  let start = self.read
-  errdefer self.rollback_to(start)
+  if @async.is_being_cancelled() {
+    @async.pause()
+  }
+  errdefer self.rollback()
   let byte = self.read_byte(source)
   let event = if byte == Esc {
     read_escape(self, source, esc_timeout_ms)
@@ -60,34 +67,52 @@ async fn[R : ByteReader] EventReader::read_byte(
   self : EventReader,
   source : R,
 ) -> Byte {
-  if self.read < self.tail {
-    let byte = self.data[self.read]
-    self.read += 1
-    byte
-  } else {
-    let byte = source.read_byte()
-    self.ensure_capacity(1)
-    self.data[self.tail] = byte
-    self.tail += 1
-    self.read += 1
-    byte
+  if self.read == self.tail {
+    self.fill(source)
   }
+  let byte = self.data[self.read]
+  self.read += 1
+  byte
+}
+
+///|
+async fn[R : ByteReader] EventReader::fill(
+  self : EventReader,
+  source : R,
+) -> Unit {
+  if self.tail == self.data.length() {
+    self.ensure_capacity(1)
+  }
+  let n = source.read_into(self.data.mut_view(start=self.tail))
+  guard n > 0 else { raise @core_io.ReaderError::UnexpectedEof }
+  self.tail += n
 }
 
 ///|
 fn EventReader::unread_byte(self : EventReader) -> Unit {
-  guard! self.read > 0
+  guard! self.read > self.head
   self.read -= 1
 }
 
 ///|
-fn EventReader::rollback_to(self : EventReader, read : Int32) -> Unit {
-  self.read = read
+fn EventReader::rollback(self : EventReader) -> Unit {
+  self.read = self.head
 }
 
 ///|
 fn EventReader::view(self : EventReader) -> BytesView {
-  self.data.unsafe_reinterpret_as_bytes()[:self.read]
+  self.data.unsafe_reinterpret_as_bytes()[self.head:self.read]
+}
+
+///|
+/// Always allocate an independent `Bytes` copy for views backed by
+/// `EventReader.data`. `BytesView::to_owned` returns the backing `Bytes`
+/// without copying when a view spans the entire array, which would alias the
+/// mutable decoder buffer across subsequent reads.
+fn BytesView::copy_to_bytes(self : BytesView) -> Bytes {
+  let bytes = FixedArray::make(self.length(), b'\x00')
+  bytes.blit_from_bytesview(0, self)
+  bytes.unsafe_reinterpret_as_bytes()
 }
 
 ///|
@@ -96,32 +121,45 @@ fn EventReader::ensure_capacity(self : EventReader, extra : Int32) -> Unit {
   if required <= self.data.length() {
     return
   }
+  let live = self.tail - self.head
+  let compacted_required = live + extra
+  if self.head > 0 && compacted_required <= self.data.length() {
+    if live > 0 {
+      self.data.blit_to(self.data, len=live, src_offset=self.head)
+    }
+    self.read -= self.head
+    self.tail = live
+    self.head = 0
+    return
+  }
   let mut capacity = self.data.length()
   if capacity == 0 {
     capacity = EventReaderInitialBufferCapacity
   }
-  while capacity < required {
+  while capacity < compacted_required {
     capacity = capacity * 2
   }
   let data = FixedArray::make(capacity, b'\x00')
-  if self.tail > 0 {
-    self.data.blit_to(data, len=self.tail)
+  if live > 0 {
+    self.data.blit_to(data, len=live, src_offset=self.head)
   }
   self.data = data
+  self.read -= self.head
+  self.tail = live
+  self.head = 0
 }
 
 ///|
 fn EventReader::commit(self : EventReader) -> Unit {
   if self.read == self.tail {
+    if self.data.length() > EventReaderInitialBufferCapacity {
+      self.data = FixedArray::make(EventReaderInitialBufferCapacity, b'\x00')
+    }
+    self.head = 0
     self.read = 0
     self.tail = 0
   } else {
-    let remaining = self.tail - self.read
-    if remaining > 0 {
-      self.data.blit_to(self.data, len=remaining, src_offset=self.read)
-    }
-    self.read = 0
-    self.tail = remaining
+    self.head = self.read
   }
 }
 
@@ -147,7 +185,7 @@ async fn[R : ByteReader] read_escape(
       Input(
         Key(KeyEvent(Char(byte.to_char()), modifiers=KeyModifiers(alt=true))),
       )
-    _ => Input(Unknown(reader.view().to_owned()))
+    _ => Input(Unknown(reader.view().copy_to_bytes()))
   }
 }
 
@@ -163,7 +201,7 @@ async fn[R : ByteReader] read_osc(
       return match reader.view() {
         [Esc, b']'] =>
           Input(Key(KeyEvent(Char(']'), modifiers=KeyModifiers(alt=true))))
-        _ => Input(Unknown(reader.view().to_owned()))
+        _ => Input(Unknown(reader.view().copy_to_bytes()))
       }
     }
     match byte {
@@ -173,7 +211,7 @@ async fn[R : ByteReader] read_osc(
             reader.read_byte(source)
           })
           is Some(byte) else {
-          return Input(Unknown(reader.view().to_owned()))
+          return Input(Unknown(reader.view().copy_to_bytes()))
         }
         if byte == b'\\' {
           return parse_osc(reader.view())
@@ -189,7 +227,7 @@ fn parse_osc(osc : BytesView) -> Event {
   match osc {
     [Esc, b']', .. body, b'\x07'] => parse_osc_body(osc, body)
     [Esc, b']', .. body, Esc, b'\\'] => parse_osc_body(osc, body)
-    _ => Input(Unknown(osc.to_owned()))
+    _ => Input(Unknown(osc.copy_to_bytes()))
   }
 }
 
@@ -199,7 +237,7 @@ fn parse_osc_body(osc : BytesView, body : BytesView) -> Event {
     [.. b"10;rgb:", .. spec] => parse_dynamic_color(10, osc, spec)
     [.. b"11;rgb:", .. spec] => parse_dynamic_color(11, osc, spec)
     [.. b"12;rgb:", .. spec] => parse_dynamic_color(12, osc, spec)
-    _ => Input(Unknown(osc.to_owned()))
+    _ => Input(Unknown(osc.copy_to_bytes()))
   }
 }
 
@@ -210,7 +248,7 @@ fn parse_dynamic_color(
   spec : BytesView,
 ) -> Event {
   guard parse_xparse_rgb(spec) is Some((red, green, blue)) else {
-    return Input(Unknown(osc.to_owned()))
+    return Input(Unknown(osc.copy_to_bytes()))
   }
   DynamicColor(code~, red~, green~, blue~)
 }
@@ -277,11 +315,11 @@ async fn[R : ByteReader] read_ss3(
 ) -> @public_input.InputEvent {
   guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte(source))
     is Some(byte) else {
-    return Unknown(reader.view().to_owned())
+    return Unknown(reader.view().copy_to_bytes())
   }
   if byte == Esc {
     reader.unread_byte()
-    return Unknown(reader.view().to_owned())
+    return Unknown(reader.view().copy_to_bytes())
   }
   ss3_event(reader.view())
 }
@@ -299,12 +337,12 @@ async fn[R : ByteReader] read_csi(
       return match reader.view() {
         [Esc, b'['] =>
           Input(Key(KeyEvent(Char('['), modifiers=KeyModifiers(alt=true))))
-        _ => Input(Unknown(reader.view().to_owned()))
+        _ => Input(Unknown(reader.view().copy_to_bytes()))
       }
     }
     match byte {
       0x30..<0x40 if seen_intermediate =>
-        break Input(Unknown(reader.view().to_owned()))
+        break Input(Unknown(reader.view().copy_to_bytes()))
       0x30..<0x40 => ()
       0x20..<0x30 => seen_intermediate = true
       0x40..<0x7f =>
@@ -313,7 +351,7 @@ async fn[R : ByteReader] read_csi(
         } else {
           parse_csi(reader.view())
         }
-      _ => break Input(Unknown(reader.view().to_owned()))
+      _ => break Input(Unknown(reader.view().copy_to_bytes()))
     }
   }
 }
@@ -345,7 +383,7 @@ fn parse_bracketed_paste(paste : BytesView) -> Event? {
     [Esc, .. b"[200~", .. payload, Esc, .. b"[201~"] =>
       Some(
         try @utf8.decode(payload) catch {
-          _ => Input(Unknown(paste.to_owned()))
+          _ => Input(Unknown(paste.copy_to_bytes()))
         } noraise {
           text => Input(Paste(text))
         },
@@ -367,7 +405,7 @@ fn ss3_event(ss3 : BytesView) -> @public_input.InputEvent {
     [Esc, b'O', b'Q'] => Key(KeyEvent(F2))
     [Esc, b'O', b'R'] => Key(KeyEvent(F3))
     [Esc, b'O', b'S'] => Key(KeyEvent(F4))
-    _ => Unknown(ss3.to_owned())
+    _ => Unknown(ss3.copy_to_bytes())
   }
 }
 
@@ -407,9 +445,9 @@ fn parse_csi(csi : BytesView) -> Event {
             _ => Input(parse_csi_key(csi, params, F3))
           }
         b'S' => Input(parse_csi_key(csi, params, F4))
-        _ => Input(Unknown(csi.to_owned()))
+        _ => Input(Unknown(csi.copy_to_bytes()))
       }
-    _ => Input(Unknown(csi.to_owned()))
+    _ => Input(Unknown(csi.copy_to_bytes()))
   }
 }
 
@@ -419,7 +457,7 @@ fn parse_keyboard_enhancement_flags(
   params : BytesView,
 ) -> Event {
   guard @csi.parse_decimal(params) is Some(flags) else {
-    return Input(Unknown(csi.to_owned()))
+    return Input(Unknown(csi.copy_to_bytes()))
   }
   KeyboardEnhancementFlags(flags)
 }
@@ -430,9 +468,9 @@ fn parse_primary_device_attributes(
   params : BytesView,
 ) -> Event {
   if @csi.is_primary_device_attributes_params(params) {
-    PrimaryDeviceAttributes(csi.to_owned())
+    PrimaryDeviceAttributes(csi.copy_to_bytes())
   } else {
-    Input(Unknown(csi.to_owned()))
+    Input(Unknown(csi.copy_to_bytes()))
   }
 }
 
@@ -451,17 +489,21 @@ fn parse_sgr_mouse(
   release : Bool,
 ) -> @public_input.InputEvent {
   guard @csi.parse_params(params_bytes) is Some(params) else {
-    return Unknown(csi.to_owned())
+    return Unknown(csi.copy_to_bytes())
   }
   let parsed = match params {
     [Some(cb), Some(col), Some(row)] => Some((cb, col, row))
     [Some(cb), Some(col), Some(row), None] => Some((cb, col, row))
     _ => None
   }
-  guard parsed is Some((cb, col, row)) else { return Unknown(csi.to_owned()) }
-  guard cb >= 0 && row >= 1 && col >= 1 else { return Unknown(csi.to_owned()) }
+  guard parsed is Some((cb, col, row)) else {
+    return Unknown(csi.copy_to_bytes())
+  }
+  guard cb >= 0 && row >= 1 && col >= 1 else {
+    return Unknown(csi.copy_to_bytes())
+  }
   guard mouse_event_kind_from_cb(cb, release~) is Some(kind) else {
-    return Unknown(csi.to_owned())
+    return Unknown(csi.copy_to_bytes())
   }
   Mouse(MouseEvent(kind, row, col, modifiers=mouse_modifiers_from_cb(cb)))
 }
@@ -525,10 +567,10 @@ fn parse_csi_key(
   code : @public_input.KeyCode,
 ) -> @public_input.InputEvent {
   guard @csi.parse_subparams(params_bytes) is Some(params) else {
-    return Unknown(csi.to_owned())
+    return Unknown(csi.copy_to_bytes())
   }
   guard parse_csi_key_event(params, code) is Some(key) else {
-    return Unknown(csi.to_owned())
+    return Unknown(csi.copy_to_bytes())
   }
   Key(key)
 }
@@ -557,35 +599,35 @@ fn parse_csi_tilde_key(
   params_bytes : BytesView,
 ) -> @public_input.InputEvent {
   guard @csi.parse_subparams(params_bytes) is Some(params) else {
-    return Unknown(csi.to_owned())
+    return Unknown(csi.copy_to_bytes())
   }
   let key = match params {
     [[Some(code)]] =>
       match tilde_key_code(code) {
         Some(key_code) => @public_input.KeyEvent(key_code)
-        None => return Unknown(csi.to_owned())
+        None => return Unknown(csi.copy_to_bytes())
       }
     [[Some(code)], [None]] =>
       match tilde_key_code(code) {
         Some(key_code) => KeyEvent(key_code)
-        None => return Unknown(csi.to_owned())
+        None => return Unknown(csi.copy_to_bytes())
       }
     [[Some(code)], [Some(modifier)]] =>
       match tilde_key_code(code) {
         Some(key_code) =>
           KeyEvent(key_code, modifiers=legacy_modifiers_from_param(modifier))
-        None => return Unknown(csi.to_owned())
+        None => return Unknown(csi.copy_to_bytes())
       }
     [[Some(code)], modifier_event] =>
       match @kitty.parse_modifier_report(modifier_event) {
         Some(report) =>
           match tilde_key_code(code) {
             Some(key_code) => report.key_event(key_code)
-            None => return Unknown(csi.to_owned())
+            None => return Unknown(csi.copy_to_bytes())
           }
-        None => return Unknown(csi.to_owned())
+        None => return Unknown(csi.copy_to_bytes())
       }
-    _ => return Unknown(csi.to_owned())
+    _ => return Unknown(csi.copy_to_bytes())
   }
   Key(key)
 }
@@ -636,11 +678,11 @@ fn parse_kitty_key(
   params_bytes : BytesView,
 ) -> @public_input.InputEvent {
   guard @csi.parse_subparams(params_bytes) is Some(params) else {
-    return Unknown(csi.to_owned())
+    return Unknown(csi.copy_to_bytes())
   }
   match @kitty.parse_key(params) {
     Some(key) => Key(key)
-    None => Unknown(csi.to_owned())
+    None => Unknown(csi.copy_to_bytes())
   }
 }
 
@@ -651,11 +693,11 @@ fn parse_win32_input_mode_key(
   params_bytes : BytesView,
 ) -> @public_input.InputEvent {
   guard @csi.parse_params(params_bytes) is Some(params) else {
-    return Unknown(csi.to_owned())
+    return Unknown(csi.copy_to_bytes())
   }
   match @win32.parse_key(params) {
     Some(key) => Key(key)
-    None => Unknown(csi.to_owned())
+    None => Unknown(csi.copy_to_bytes())
   }
 }
 
@@ -707,14 +749,14 @@ async fn[R : ByteReader] read_utf8_text(
   for _ in 1..<len {
     guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte(source))
       is Some(byte) else {
-      return Unknown(reader.view().to_owned())
+      return Unknown(reader.view().copy_to_bytes())
     }
     if !is_utf8_continuation(byte) {
       reader.unread_byte()
-      return Unknown(reader.view().to_owned())
+      return Unknown(reader.view().copy_to_bytes())
     }
   }
-  let bytes = reader.view().to_owned()
+  let bytes = reader.view().copy_to_bytes()
   try @utf8.decode(bytes) catch {
     _ => Unknown(bytes)
   } noraise {
