@@ -1228,3 +1228,99 @@ async test "cancelled reader does not consume prefetched event" {
     Some(input_key(KeyEvent(Char('b'), text="b"))),
   )
 }
+
+///|
+priv struct OneShotEofSource {
+  // Each entry is either a chunk of bytes (`Some`) or a one-shot EOF (`None`).
+  steps : Array[Bytes?]
+  mut index : Int32
+  mut reads : Int32
+}
+
+///|
+#warnings("-unused_async")
+impl @input.ByteReader for OneShotEofSource with fn read_into(self, dst) {
+  self.reads += 1
+  guard self.index < self.steps.length() else { return 0 }
+  let step = self.steps[self.index]
+  self.index += 1
+  match step {
+    None => 0
+    Some(chunk) => {
+      let n = dst.length().min(chunk.length())
+      for i in 0..<n {
+        dst[i] = chunk[i]
+      }
+      n
+    }
+  }
+}
+
+///|
+async test "one-shot eof after incomplete event is preserved for the next read" {
+  let paste_source = {
+    steps: [Some(b"\x1b[200~hello"), None, Some(b"a")],
+    index: 0,
+    reads: 0,
+  }
+  let paste_decoder = @input.EventReader::new()
+  @debug.assert_eq(
+    paste_decoder.read_event(paste_source, esc_timeout_ms=50),
+    Some(input_unknown(b"\x1b[200~hello")),
+  )
+  @debug.assert_eq(paste_source.reads, 2)
+  @debug.assert_eq(
+    paste_decoder.read_event(paste_source, esc_timeout_ms=50),
+    None,
+  )
+  // Pending EOF was delivered without reading past the one-shot EOF.
+  @debug.assert_eq(paste_source.reads, 2)
+  @debug.assert_eq(
+    paste_decoder.read_event(paste_source, esc_timeout_ms=50),
+    Some(input_key(KeyEvent(Char('a'), text="a"))),
+  )
+  @debug.assert_eq(paste_source.reads, 3)
+
+  let esc_source = {
+    steps: [Some(b"\x1b"), None, Some(b"x")],
+    index: 0,
+    reads: 0,
+  }
+  let esc_decoder = @input.EventReader::new()
+  @debug.assert_eq(
+    esc_decoder.read_event(esc_source, esc_timeout_ms=50),
+    Some(input_key(KeyEvent(Escape))),
+  )
+  @debug.assert_eq(esc_source.reads, 2)
+  @debug.assert_eq(esc_decoder.read_event(esc_source, esc_timeout_ms=50), None)
+  @debug.assert_eq(esc_source.reads, 2)
+  @debug.assert_eq(
+    esc_decoder.read_event(esc_source, esc_timeout_ms=50),
+    Some(input_key(KeyEvent(Char('x'), text="x"))),
+  )
+}
+
+///|
+async test "cancelled reader does not consume pending eof" {
+  let source = { steps: [Some(b"\x1b"), None, Some(b"a")], index: 0, reads: 0, }
+  let decoder = @input.EventReader::new()
+  @debug.assert_eq(
+    decoder.read_event(source, esc_timeout_ms=50),
+    Some(input_key(KeyEvent(Escape))),
+  )
+  @async.with_task_group() <| group => {
+    let task = group.spawn(allow_failure=true, () => {
+      ignore(@async.handle_cancellation(() => @async.sleep(50)))
+      ignore(decoder.read_event(source, esc_timeout_ms=50))
+    })
+    @async.pause()
+    task.cancel()
+    try task.wait() catch {
+      _ => ()
+    } noraise {
+      _ => ()
+    }
+  }
+  @debug.assert_eq(decoder.read_event(source, esc_timeout_ms=50), None)
+  @debug.assert_eq(source.reads, 2)
+}

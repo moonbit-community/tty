@@ -23,6 +23,7 @@ struct EventReader {
   mut head : Int32
   mut read : Int32
   mut tail : Int32
+  mut pending_eof : Bool
 }
 
 ///|
@@ -33,6 +34,7 @@ pub fn EventReader::new() -> EventReader {
     head: 0,
     read: 0,
     tail: 0,
+    pending_eof: false,
   }
 }
 
@@ -55,7 +57,10 @@ pub async fn[R : ByteReader] EventReader::read_event(
     @async.pause()
   }
   errdefer self.rollback()
-  guard self.read_byte(source) is Some(byte) else { return None }
+  guard self.read_byte(source) is Some(byte) else {
+    self.pending_eof = false
+    return None
+  }
   let event = if byte == Esc {
     read_escape(self, source, esc_timeout_ms)
   } else {
@@ -71,7 +76,9 @@ async fn[R : ByteReader] EventReader::read_byte(
   source : R,
 ) -> Byte? {
   if self.read == self.tail {
-    guard self.fill(source) else { return None }
+    if self.pending_eof || !self.fill(source) {
+      return None
+    }
   }
   let byte = self.data[self.read]
   self.read += 1
@@ -88,6 +95,7 @@ async fn[R : ByteReader] EventReader::fill(
   }
   let n = source.read_into(self.data.mut_view(start=self.tail))
   if n <= 0 {
+    self.pending_eof = true
     return false
   }
   self.tail += n

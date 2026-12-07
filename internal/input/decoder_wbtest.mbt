@@ -5,6 +5,7 @@ test "ensure capacity handles zero sized buffer" {
     head: 0,
     read: 0,
     tail: 0,
+    pending_eof: false,
   }
   events.ensure_capacity(1)
   @debug.assert_eq(events.data.length(), EventReaderInitialBufferCapacity)
@@ -17,6 +18,7 @@ test "commit advances head without shifting and ensure_capacity compacts in plac
     head: 0,
     read: 1,
     tail: 4,
+    pending_eof: false,
   }
   events.commit()
   @debug.assert_eq(events.head, 1)
@@ -47,6 +49,7 @@ test "commit shrinks oversized buffer when fully drained" {
     head: 0,
     read: 256,
     tail: 256,
+    pending_eof: false,
   }
   events.commit()
   @debug.assert_eq(events.data.length(), EventReaderInitialBufferCapacity)

@@ -62,6 +62,7 @@ call).
 - `internal/input/decoder.mbt`
 - `internal/input/decoder_test.mbt`
 - `internal/input/pkg.generated.mbti`
+- `internal/input/decoder_wbtest.mbt`
 - `internal/win32/encoder_wbtest.mbt`
 - `tty.mbt`
 - `pkg.generated.mbti`
@@ -98,8 +99,10 @@ call).
 
 - Root `Event` stays exhaustive over `Input(@input.InputEvent)` and
   `Resize(WindowSize)`.
-- Clean EOF at an event boundary returns `None`; repeated calls after EOF keep
-  returning `None`.
+- Clean EOF at an event boundary returns `None`; repeated calls on a closed
+  stream keep returning `None`. When a one-shot EOF (such as Ctrl-D on a native
+  cooked terminal) terminates an incomplete sequence, `EventReader` retains
+  `pending_eof` so the next `read_event` returns `None` before reading further.
 - Real transport or protocol errors (such as OS read errors or `SidecarError`)
   continue to raise rather than collapsing into `None`.
 - Incomplete sequences never emit partial `Paste` text; invalid or truncated
@@ -121,13 +124,13 @@ call).
 
 ## Validation commands
 
-- `moon test internal/input --deny-warn` — passed (77/77).
+- `moon test internal/input --deny-warn` — passed (79/79).
 - `moon fmt` / `moon fmt --check` — passed.
 - `moon check --deny-warn` — passed.
 - `moon check --target wasm --deny-warn` — passed.
-- `moon test --deny-warn` — passed (224/224, including native and wasm PTY
+- `moon test --deny-warn` — passed (226/226, including native and wasm PTY
   integration tests in `tests/pty_test.mbt`).
-- `moon test --target wasm --deny-warn` — passed (218/218).
+- `moon test --target wasm --deny-warn` — passed (220/220).
 - `moon info` — passed; `.mbti` diff reviewed and matches intended changes.
 - `git diff --check` — passed.
 
@@ -155,8 +158,9 @@ call).
 - Updated `internal/input/decoder.mbt` so `EventReader::fill` returns `Bool`,
   `EventReader::read_byte` returns `Byte?`, and `EventReader::read_event`
   returns `Event?`, flushing timeout-disambiguated incomplete prefixes and
-  unclosed bracketed pastes on mid-sequence EOF before returning `None` on the
-  next call. Removed the unused runtime `moonbitlang/core/async/io` import from
+  unclosed bracketed pastes on mid-sequence EOF while preserving a one-shot
+  `pending_eof` so the next `read_event` returns `None` before reading further.
+  Removed the unused runtime `moonbitlang/core/async/io` import from
   `internal/input/moon.pkg`.
 - Updated `tty.mbt` so `Tty::read_event` returns `Event?` and `query_*`
   treat stream EOF consistently with timeout (`None` / `false`).
