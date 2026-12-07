@@ -1,9 +1,10 @@
 ///|
-priv struct PipeSource(@io.PipeRead)
+#warnings("-14")
+priv struct PipeSource(@core_io.MemoryPipeRead)
 
 ///|
-impl @input.ByteReader for PipeSource with fn read_byte(self) {
-  self.0.read_exactly(1)[0]
+impl @input.ByteReader for PipeSource with fn read_into(self, dst) {
+  self.0.read_into(dst)
 }
 
 ///|
@@ -21,12 +22,13 @@ async fn PipeEvents::read_event(
 }
 
 ///|
+#warnings("-14")
 async fn with_input(bytes : Bytes, f : async (PipeEvents) -> Unit) -> Unit {
   @async.with_task_group() <| group => {
-    let (reader, writer) = @io.pipe()
+    let (reader, writer) = @core_io.memory_pipe()
     group.spawn_bg() <| () => {
       defer writer.close()
-      writer.write(bytes)
+      writer.write(bytes[:])
     }
     f({ decoder: @input.EventReader::new(), source: PipeSource(reader), })
     reader.close()
@@ -34,6 +36,7 @@ async fn with_input(bytes : Bytes, f : async (PipeEvents) -> Unit) -> Unit {
 }
 
 ///|
+#warnings("-14")
 async fn with_delayed_input(
   first : Bytes,
   second : Bytes,
@@ -41,12 +44,12 @@ async fn with_delayed_input(
   f : async (PipeEvents) -> Unit,
 ) -> Unit {
   @async.with_task_group() <| group => {
-    let (reader, writer) = @io.pipe()
+    let (reader, writer) = @core_io.memory_pipe()
     group.spawn_bg() <| () => {
       defer writer.close()
-      writer.write(first)
+      writer.write(first[:])
       @async.sleep(delay)
-      writer.write(second)
+      writer.write(second[:])
     }
     f({ decoder: @input.EventReader::new(), source: PipeSource(reader), })
     reader.close()
@@ -977,16 +980,17 @@ async test "cancelled bracketed paste preserves buffered bytes" {
 }
 
 ///|
+#warnings("-14")
 async test "unclosed bracketed paste raises on eof" {
   with_input(b"\x1b[200~hello", events => {
-    let mut closed = false
+    let mut eof = false
     try ignore(events.read_event(esc_timeout_ms=10)) catch {
-      @io.ReaderClosed => closed = true
+      @core_io.ReaderError::UnexpectedEof => eof = true
       err => raise err
     } noraise {
       _ => ()
     }
-    @debug.assert_eq(closed, true)
+    @debug.assert_eq(eof, true)
   })
 }
 
@@ -1027,4 +1031,145 @@ async test "decode unmappable win32-input-mode key reports as unknown" {
     )
     @debug.assert_eq(events.read_event(), input_unknown(b"\x1b[65;30;97_"))
   })
+}
+
+///|
+priv struct ChunkSource {
+  chunks : Array[Bytes]
+  mut chunk_index : Int32
+  mut offset : Int32
+  mut reads : Int32
+}
+
+///|
+#warnings("-unused_async")
+impl @input.ByteReader for ChunkSource with fn read_into(self, dst) {
+  self.reads += 1
+  while self.chunk_index < self.chunks.length() {
+    let chunk = self.chunks[self.chunk_index]
+    let remaining = chunk.length() - self.offset
+    if remaining == 0 {
+      self.chunk_index += 1
+      self.offset = 0
+      continue
+    }
+    let n = dst.length().min(remaining)
+    for i in 0..<n {
+      dst[i] = chunk[self.offset + i]
+    }
+    self.offset += n
+    if self.offset == chunk.length() {
+      self.chunk_index += 1
+      self.offset = 0
+    }
+    return n
+  }
+  0
+}
+
+///|
+async test "single read_into fills buffer for multiple events" {
+  let source = {
+    chunks: [b"\x1b[1;5Aa\x1b[200~hi\x1b[201~"],
+    chunk_index: 0,
+    offset: 0,
+    reads: 0,
+  }
+  let decoder = @input.EventReader::new()
+  @debug.assert_eq(
+    decoder.read_event(source),
+    input_key(KeyEvent(Up, modifiers=KeyModifiers(ctrl=true))),
+  )
+  @debug.assert_eq(
+    decoder.read_event(source),
+    input_key(KeyEvent(Char('a'), text="a")),
+  )
+  @debug.assert_eq(decoder.read_event(source), input_paste("hi"))
+  @debug.assert_eq(source.reads, 1)
+}
+
+///|
+async test "long bracketed paste grows buffer across multiple read_into calls" {
+  let payload = Bytes::make(200, b'x')
+  let source = {
+    chunks: [b"\x1b[200~", payload, b"\x1b[201~"],
+    chunk_index: 0,
+    offset: 0,
+    reads: 0,
+  }
+  let decoder = @input.EventReader::new()
+  @debug.assert_eq(
+    decoder.read_event(source),
+    input_paste(String::make(200, 'x')),
+  )
+}
+
+///|
+#warnings("-14")
+async test "eof on empty stream raises UnexpectedEof" {
+  let source = { chunks: [], chunk_index: 0, offset: 0, reads: 0, }
+  let decoder = @input.EventReader::new()
+  let mut eof = false
+  try ignore(decoder.read_event(source)) catch {
+    @core_io.ReaderError::UnexpectedEof => eof = true
+    err => raise err
+  } noraise {
+    _ => ()
+  }
+  @debug.assert_eq(eof, true)
+  @debug.assert_eq(source.reads, 1)
+}
+
+///|
+async test "full-buffer unknown event bytes stay immutable across later reads" {
+  // 64 bytes exact match for EventReaderInitialBufferCapacity: ESC [ + 61 '1' + 'z'
+  let buf = FixedArray::make(64, b'1')
+  buf[0] = b'\x1b'
+  buf[1] = b'['
+  buf[63] = b'z'
+  let full_csi = buf.unsafe_reinterpret_as_bytes()
+  let source = {
+    chunks: [full_csi, b"x"],
+    chunk_index: 0,
+    offset: 0,
+    reads: 0,
+  }
+  let decoder = @input.EventReader::new()
+  let first = decoder.read_event(source)
+  let second = decoder.read_event(source)
+  @debug.assert_eq(second, input_key(KeyEvent(Char('x'), text="x")))
+  @debug.assert_eq(first, input_unknown(full_csi))
+}
+
+///|
+async test "cancelled reader does not consume prefetched event" {
+  let source = { chunks: [b"ab"], chunk_index: 0, offset: 0, reads: 0, }
+  let decoder = @input.EventReader::new()
+  @debug.assert_eq(
+    decoder.read_event(source),
+    input_key(KeyEvent(Char('a'), text="a")),
+  )
+  let mut reached_read = false
+  let mut completed_read = false
+  @async.with_task_group() <| group => {
+    let task = group.spawn(allow_failure=true, () => {
+      ignore(@async.handle_cancellation(() => @async.sleep(50)))
+      reached_read = true
+      ignore(decoder.read_event(source))
+      completed_read = true
+    })
+    @async.pause()
+    task.cancel()
+    try task.wait() catch {
+      _ => ()
+    } noraise {
+      _ => ()
+    }
+  }
+  @debug.assert_eq(reached_read, true)
+  @debug.assert_eq(completed_read, false)
+  @debug.assert_eq(
+    decoder.read_event(source),
+    input_key(KeyEvent(Char('b'), text="b")),
+  )
 }

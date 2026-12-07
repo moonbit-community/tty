@@ -8,6 +8,11 @@ async fn open_backend() -> Backend {
 }
 
 ///|
+async fn open_tty() -> Tty {
+  new_tty(open_backend())
+}
+
+///|
 #warnings("-unused_error_type")
 fn backend_size(backend : Backend) -> (Int32, Int32) raise @os_error.OSError {
   backend.size()
@@ -35,8 +40,8 @@ async fn backend_write(backend : Backend, bytes : BytesView) -> Unit {
 }
 
 ///|
-impl @input.ByteReader for Tty with fn read_byte(self) {
-  self.backend.read_exactly(1)[0] catch {
+impl @input.ByteReader for Tty with fn read_into(self, dst) {
+  self.backend.read_into(dst) catch {
     @sidecar.Resized => raise Resized
     err => raise err
   }

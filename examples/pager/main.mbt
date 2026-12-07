@@ -347,6 +347,7 @@ async fn leave_pager(tty : @tty.Tty, full_screen : Bool) -> Unit {
 }
 
 ///|
+#warnings("-14")
 async fn run_pager(
   tty : @tty.Tty,
   title : String,
@@ -360,7 +361,7 @@ async fn run_pager(
   render_initial(tty, title, lines, offset, size)
   while true {
     let event = tty.read_event(esc_timeout_ms~) catch {
-      @async/io.ReaderClosed => break
+      @core_io.ReaderError::UnexpectedEof => break
       error => raise error
     }
     let old_offset = offset

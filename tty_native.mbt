@@ -4,9 +4,23 @@
 type Backend = @core_tty.Tty
 
 ///|
+let native_tty : Ref[Tty?] = Ref(None)
+
+///|
 #warnings("-14")
 async fn open_backend() -> Backend {
   @core_tty.open()
+}
+
+///|
+async fn open_tty() -> Tty {
+  let backend = open_backend()
+  if native_tty.val is Some(tty) && physical_equal(tty.backend, backend) {
+    return tty
+  }
+  let tty = new_tty(backend)
+  native_tty.val = Some(tty)
+  tty
 }
 
 ///|
@@ -44,9 +58,9 @@ async fn backend_write(backend : Backend, bytes : BytesView) -> Unit {
 }
 
 ///|
-impl @input.ByteReader for Tty with fn read_byte(self) {
+impl @input.ByteReader for Tty with fn read_into(self, dst) {
   match self.backend.wait_resize() {
     Resize => raise Resized
-    Input => self.backend.read_exactly(1)[0]
+    Input => self.backend.read_into(dst)
   }
 }

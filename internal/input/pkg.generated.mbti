@@ -27,5 +27,5 @@ pub async fn[R : ByteReader] EventReader::read_event(Self, R, esc_timeout_ms? : 
 
 // Traits
 pub(open) trait ByteReader {
-  async fn read_byte(Self) -> Byte
+  async fn read_into(Self, MutArrayView[Byte]) -> Int32
 }

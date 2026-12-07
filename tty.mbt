@@ -41,19 +41,29 @@ struct Tty {
 }
 
 ///|
-/// Open the controlling terminal as one coordinated terminal handle.
-///
-/// On native this uses `moonbitlang/core/async/tty`; on wasm the terminal is
-/// held by a sidecar process named by `TTY_SIDECAR` or embedded for the host
-/// (see `sidecar/README.md`). Input, resize events and output all go through it.
-pub async fn Tty::open() -> Tty {
+fn new_tty(backend : Backend) -> Tty {
   {
-    backend: open_backend(),
+    backend,
     reader: @input.EventReader::new(),
     pending_input: [],
     write_lock: @lock.Lock::new(),
     resize_pending: false,
   }
+}
+
+///|
+/// Open the controlling terminal as one coordinated terminal handle.
+///
+/// On native this uses `moonbitlang/core/async/tty` and returns the shared
+/// controlling-terminal handle for the running event loop; on wasm the terminal
+/// is held by a sidecar process named by `TTY_SIDECAR` or embedded for the host
+/// (see `sidecar/README.md`). Input, resize events and output all go through it.
+///
+/// Coordinate reads and terminal queries (`read_event`, `query_*`) from one
+/// task, matching `moonbitlang/core/async/tty`. Concurrent output writes are
+/// serialized through an internal write lock.
+pub async fn Tty::open() -> Tty {
+  open_tty()
 }
 
 ///|
@@ -68,11 +78,15 @@ pub async fn Tty::close(self : Self) -> Unit nocancel {
 /// Read the next root terminal event.
 ///
 /// `esc_timeout_ms` controls the short wait used to distinguish a standalone
-/// Escape key from the start of a longer escape sequence.
+/// Escape key from the start of a longer escape sequence. Coordinate calls to
+/// `read_event` and `query_*` from one task.
 pub async fn Tty::read_event(
   self : Self,
   esc_timeout_ms~ : Int32 = 50,
 ) -> Event {
+  if @async.is_being_cancelled() {
+    @async.pause()
+  }
   if self.pending_input.length() > 0 {
     return Input(self.pending_input.remove(0))
   }

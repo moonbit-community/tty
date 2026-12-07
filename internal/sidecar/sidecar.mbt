@@ -30,14 +30,13 @@ struct Sidecar {
   to_child : @async/process.WriteToProcess
   from_child : @async/process.ReadFromProcess
   conn : Connection
-  read_buf : @async/io.ReaderBuffer
   // A directory holding the executable, deleted once the process is reaped.
   temp_dir : String?
   mut rows : Int32
   mut cols : Int32
   // Encodes the Windows sidecar's `RECORD` frames into VT input bytes.
   records : @win32.RecordEncoder
-  // Input bytes received but not yet handed out by `_direct_read`.
+  // Input bytes received but not yet handed out by `read_into`.
   mut pending : BytesView
   mut closed : Bool
   mut reaped : Bool
@@ -76,7 +75,6 @@ pub async fn spawn(
     to_child,
     from_child,
     conn,
-    read_buf: @async/io.ReaderBuffer::new(),
     temp_dir,
     rows: 0,
     cols: 0,
@@ -115,7 +113,7 @@ pub fn Sidecar::size(self : Sidecar) -> (Int32, Int32) {
 
 ///|
 /// Next frame from the sidecar with the size bookkeeping applied, `None`
-/// once it has exited. Not to be mixed with reads through `@io.Reader`.
+/// once it has exited. Not to be mixed with `read_into`.
 pub async fn Sidecar::read_frame(self : Sidecar) -> Frame? {
   let frame = self.conn.read_frame()
   if frame is Some(Resize(rows~, cols~)) {
@@ -213,17 +211,14 @@ async fn Sidecar::drain_events(self : Sidecar) -> Unit {
 }
 
 ///|
-pub impl @async/io.Reader for Sidecar with fn _get_internal_buffer(self) {
-  self.read_buf
-}
-
-///|
-pub impl @async/io.Reader for Sidecar with fn _direct_read(
-  self,
-  buf,
-  offset~,
-  max_len~,
-) {
+/// Read up to `dst.length()` decoded VT input bytes into `dst`, returning the
+/// number of bytes written (`0` on EOF). Raises `Resized` if a resize frame
+/// arrives before input. Not to be mixed with `read_frame`.
+pub async fn Sidecar::read_into(
+  self : Sidecar,
+  dst : MutArrayView[Byte],
+) -> Int32 {
+  guard dst.length() > 0 else { return 0 }
   while self.pending.length() == 0 {
     guard self.read_frame() is Some(frame) else { return 0 }
     match frame {
@@ -236,22 +231,12 @@ pub impl @async/io.Reader for Sidecar with fn _direct_read(
       Hello(..) => ()
     }
   }
-  let n = max_len.min(self.pending.length())
-  buf.blit_from_bytesview(offset, self.pending[:n])
+  let n = dst.length().min(self.pending.length())
+  for i in 0..<n {
+    dst[i] = self.pending[i]
+  }
   self.pending = self.pending[n:]
   n
-}
-
-///|
-pub extend Sidecar with @async/io.Reader::{
-  _direct_read,
-  _get_internal_buffer,
-  read,
-  read_some,
-  drop,
-  read_all,
-  read_until,
-  read_exactly,
 }
 
 ///|

@@ -1045,13 +1045,14 @@ async fn detect_viewport_top(
 }
 
 ///|
+#warnings("-14")
 async fn read_terminal_events(
   tty : @tty.Tty,
   events : @aqueue.Queue[AgentEvent],
 ) -> Unit {
   while true {
     let event = tty.read_event(esc_timeout_ms~) catch {
-      @async/io.ReaderClosed => {
+      @core_io.ReaderError::UnexpectedEof => {
         events.put(TerminalClosed)
         return
       }
