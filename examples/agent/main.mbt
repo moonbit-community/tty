@@ -1045,7 +1045,6 @@ async fn detect_viewport_top(
 }
 
 ///|
-#warnings("-14")
 async fn read_terminal_events(
   tty : @tty.Tty,
   events : @aqueue.Queue[AgentEvent],

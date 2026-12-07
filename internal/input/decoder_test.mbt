@@ -1,5 +1,4 @@
 ///|
-#warnings("-14")
 priv struct PipeSource(@core_io.MemoryPipeRead)
 
 ///|
@@ -22,7 +21,6 @@ async fn PipeEvents::read_event(
 }
 
 ///|
-#warnings("-14")
 async fn with_input(bytes : Bytes, f : async (PipeEvents) -> Unit) -> Unit {
   @async.with_task_group() <| group => {
     let (reader, writer) = @core_io.memory_pipe()
@@ -36,7 +34,6 @@ async fn with_input(bytes : Bytes, f : async (PipeEvents) -> Unit) -> Unit {
 }
 
 ///|
-#warnings("-14")
 async fn with_delayed_input(
   first : Bytes,
   second : Bytes,
@@ -980,7 +977,6 @@ async test "cancelled bracketed paste preserves buffered bytes" {
 }
 
 ///|
-#warnings("-14")
 async test "unclosed bracketed paste raises on eof" {
   with_input(b"\x1b[200~hello", events => {
     let mut eof = false
@@ -1105,7 +1101,6 @@ async test "long bracketed paste grows buffer across multiple read_into calls" {
 }
 
 ///|
-#warnings("-14")
 async test "eof on empty stream raises UnexpectedEof" {
   let source = { chunks: [], chunk_index: 0, offset: 0, reads: 0, }
   let decoder = @input.EventReader::new()

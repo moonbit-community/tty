@@ -73,7 +73,6 @@ fn encode_records(records : Array[InputRecord]) -> Bytes {
 }
 
 ///|
-#warnings("-14")
 priv struct PipeSource(@core_io.MemoryPipeRead)
 
 ///|
@@ -84,7 +83,6 @@ impl @input.ByteReader for PipeSource with fn read_into(self, dst) {
 ///|
 /// Encode records and decode `count` events from the bytes with the shared
 /// terminal input decoder.
-#warnings("-14")
 async fn decode_records(
   records : Array[InputRecord],
   count~ : Int32 = 1,

@@ -76,7 +76,6 @@ async fn[R : ByteReader] EventReader::read_byte(
 }
 
 ///|
-#warnings("-14")
 async fn[R : ByteReader] EventReader::fill(
   self : EventReader,
   source : R,

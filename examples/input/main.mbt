@@ -257,7 +257,6 @@ fn is_exit_input(input : @tty/input.InputEvent) -> Bool {
 }
 
 ///|
-#warnings("-14")
 async fn run_input_events(tty : @tty.Tty) -> Unit {
   writeln(tty, "input event demo")
   writeln(tty, "Events print as they arrive. Ctrl-C exits.")

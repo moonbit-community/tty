@@ -347,7 +347,6 @@ async fn leave_pager(tty : @tty.Tty, full_screen : Bool) -> Unit {
 }
 
 ///|
-#warnings("-14")
 async fn run_pager(
   tty : @tty.Tty,
   title : String,
