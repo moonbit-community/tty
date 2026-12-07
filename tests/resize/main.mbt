@@ -5,8 +5,8 @@ async fn main {
   tty.with_raw_mode(() => {
     @stdio.stdout.write("ready\n")
     @async.with_timeout(5000, () => {
-      while true {
-        match tty.read_event() {
+      while tty.read_event() is Some(event) {
+        match event {
           Resize(size) => {
             @stdio.stdout.write("resize: rows=\{size.rows} cols=\{size.cols}\n")
             break

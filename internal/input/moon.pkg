@@ -1,6 +1,5 @@
 import {
   "moonbitlang/async",
-  "moonbitlang/core/async/io" @core_io,
   "moonbitlang/core/encoding/utf8",
   "moonbit-community/tty/input" @public_input,
   "moonbit-community/tty/internal/input/csi",

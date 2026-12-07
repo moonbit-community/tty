@@ -1049,16 +1049,10 @@ async fn read_terminal_events(
   tty : @tty.Tty,
   events : @aqueue.Queue[AgentEvent],
 ) -> Unit {
-  while true {
-    let event = tty.read_event(esc_timeout_ms~) catch {
-      @core_io.ReaderError::UnexpectedEof => {
-        events.put(TerminalClosed)
-        return
-      }
-      error => raise error
-    }
+  while tty.read_event(esc_timeout_ms~) is Some(event) {
     events.put(Terminal(event))
   }
+  events.put(TerminalClosed)
 }
 
 ///|

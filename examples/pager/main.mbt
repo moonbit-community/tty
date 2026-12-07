@@ -358,11 +358,7 @@ async fn run_pager(
   defer @async.protect_from_cancel(() => leave_pager(tty, full_screen))
   tty.hide_cursor()
   render_initial(tty, title, lines, offset, size)
-  while true {
-    let event = tty.read_event(esc_timeout_ms~) catch {
-      @core_io.ReaderError::UnexpectedEof => break
-      error => raise error
-    }
+  while tty.read_event(esc_timeout_ms~) is Some(event) {
     let old_offset = offset
     let old_size = size
     let mut next_offset = offset

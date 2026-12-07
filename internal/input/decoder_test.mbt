@@ -17,6 +17,17 @@ async fn PipeEvents::read_event(
   self : PipeEvents,
   esc_timeout_ms~ : Int32 = 50,
 ) -> @input.Event {
+  guard self.decoder.read_event(self.source, esc_timeout_ms~) is Some(event) else {
+    fail("unexpected eof")
+  }
+  event
+}
+
+///|
+async fn PipeEvents::read_event_opt(
+  self : PipeEvents,
+  esc_timeout_ms~ : Int32 = 50,
+) -> @input.Event? {
   self.decoder.read_event(self.source, esc_timeout_ms~)
 }
 
@@ -977,16 +988,13 @@ async test "cancelled bracketed paste preserves buffered bytes" {
 }
 
 ///|
-async test "unclosed bracketed paste raises on eof" {
+async test "unclosed bracketed paste flushes as unknown on eof" {
   with_input(b"\x1b[200~hello", events => {
-    let mut eof = false
-    try ignore(events.read_event(esc_timeout_ms=10)) catch {
-      @core_io.ReaderError::UnexpectedEof => eof = true
-      err => raise err
-    } noraise {
-      _ => ()
-    }
-    @debug.assert_eq(eof, true)
+    @debug.assert_eq(
+      events.read_event_opt(esc_timeout_ms=10),
+      Some(input_unknown(b"\x1b[200~hello")),
+    )
+    @debug.assert_eq(events.read_event_opt(esc_timeout_ms=10), None)
   })
 }
 
@@ -1074,13 +1082,13 @@ async test "single read_into fills buffer for multiple events" {
   let decoder = @input.EventReader::new()
   @debug.assert_eq(
     decoder.read_event(source),
-    input_key(KeyEvent(Up, modifiers=KeyModifiers(ctrl=true))),
+    Some(input_key(KeyEvent(Up, modifiers=KeyModifiers(ctrl=true)))),
   )
   @debug.assert_eq(
     decoder.read_event(source),
-    input_key(KeyEvent(Char('a'), text="a")),
+    Some(input_key(KeyEvent(Char('a'), text="a"))),
   )
-  @debug.assert_eq(decoder.read_event(source), input_paste("hi"))
+  @debug.assert_eq(decoder.read_event(source), Some(input_paste("hi")))
   @debug.assert_eq(source.reads, 1)
 }
 
@@ -1096,23 +1104,75 @@ async test "long bracketed paste grows buffer across multiple read_into calls" {
   let decoder = @input.EventReader::new()
   @debug.assert_eq(
     decoder.read_event(source),
-    input_paste(String::make(200, 'x')),
+    Some(input_paste(String::make(200, 'x'))),
   )
 }
 
 ///|
-async test "eof on empty stream raises UnexpectedEof" {
+async test "eof on empty stream returns none" {
   let source = { chunks: [], chunk_index: 0, offset: 0, reads: 0, }
   let decoder = @input.EventReader::new()
-  let mut eof = false
-  try ignore(decoder.read_event(source)) catch {
-    @core_io.ReaderError::UnexpectedEof => eof = true
-    err => raise err
-  } noraise {
-    _ => ()
-  }
-  @debug.assert_eq(eof, true)
-  @debug.assert_eq(source.reads, 1)
+  @debug.assert_eq(decoder.read_event(source), None)
+  @debug.assert_eq(decoder.read_event(source), None)
+  @debug.assert_eq(source.reads, 2)
+}
+
+///|
+async test "eof after events returns none" {
+  with_input(b"a\r", events => {
+    @debug.assert_eq(
+      events.read_event_opt(),
+      Some(input_key(KeyEvent(Char('a'), text="a"))),
+    )
+    @debug.assert_eq(events.read_event_opt(), Some(input_key(KeyEvent(Enter))))
+    @debug.assert_eq(events.read_event_opt(), None)
+  })
+}
+
+///|
+async test "eof mid-sequence flushes fallback event then returns none" {
+  with_input(b"\x1b", events => {
+    @debug.assert_eq(
+      events.read_event_opt(esc_timeout_ms=50),
+      Some(input_key(KeyEvent(Escape))),
+    )
+    @debug.assert_eq(events.read_event_opt(esc_timeout_ms=50), None)
+  })
+  with_input(b"\x1b[", events => {
+    @debug.assert_eq(
+      events.read_event_opt(esc_timeout_ms=50),
+      Some(input_key(KeyEvent(Char('['), modifiers=KeyModifiers(alt=true)))),
+    )
+    @debug.assert_eq(events.read_event_opt(esc_timeout_ms=50), None)
+  })
+  with_input(b"\x1b]", events => {
+    @debug.assert_eq(
+      events.read_event_opt(esc_timeout_ms=50),
+      Some(input_key(KeyEvent(Char(']'), modifiers=KeyModifiers(alt=true)))),
+    )
+    @debug.assert_eq(events.read_event_opt(esc_timeout_ms=50), None)
+  })
+  with_input(b"\x1bO", events => {
+    @debug.assert_eq(
+      events.read_event_opt(esc_timeout_ms=50),
+      Some(input_unknown(b"\x1bO")),
+    )
+    @debug.assert_eq(events.read_event_opt(esc_timeout_ms=50), None)
+  })
+  with_input(b"\x1b[12;", events => {
+    @debug.assert_eq(
+      events.read_event_opt(esc_timeout_ms=50),
+      Some(input_unknown(b"\x1b[12;")),
+    )
+    @debug.assert_eq(events.read_event_opt(esc_timeout_ms=50), None)
+  })
+  with_input(b"\xe4", events => {
+    @debug.assert_eq(
+      events.read_event_opt(esc_timeout_ms=50),
+      Some(input_unknown(b"\xe4")),
+    )
+    @debug.assert_eq(events.read_event_opt(esc_timeout_ms=50), None)
+  })
 }
 
 ///|
@@ -1132,8 +1192,8 @@ async test "full-buffer unknown event bytes stay immutable across later reads" {
   let decoder = @input.EventReader::new()
   let first = decoder.read_event(source)
   let second = decoder.read_event(source)
-  @debug.assert_eq(second, input_key(KeyEvent(Char('x'), text="x")))
-  @debug.assert_eq(first, input_unknown(full_csi))
+  @debug.assert_eq(second, Some(input_key(KeyEvent(Char('x'), text="x"))))
+  @debug.assert_eq(first, Some(input_unknown(full_csi)))
 }
 
 ///|
@@ -1142,7 +1202,7 @@ async test "cancelled reader does not consume prefetched event" {
   let decoder = @input.EventReader::new()
   @debug.assert_eq(
     decoder.read_event(source),
-    input_key(KeyEvent(Char('a'), text="a")),
+    Some(input_key(KeyEvent(Char('a'), text="a"))),
   )
   let mut reached_read = false
   let mut completed_read = false
@@ -1165,6 +1225,6 @@ async test "cancelled reader does not consume prefetched event" {
   @debug.assert_eq(completed_read, false)
   @debug.assert_eq(
     decoder.read_event(source),
-    input_key(KeyEvent(Char('b'), text="b")),
+    Some(input_key(KeyEvent(Char('b'), text="b"))),
   )
 }

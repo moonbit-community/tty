@@ -21,7 +21,7 @@ pub(all) enum Event {
 
 type EventReader
 pub fn EventReader::new() -> Self
-pub async fn[R : ByteReader] EventReader::read_event(Self, R, esc_timeout_ms? : Int32) -> Event
+pub async fn[R : ByteReader] EventReader::read_event(Self, R, esc_timeout_ms? : Int32) -> Event?
 
 // Type aliases
 

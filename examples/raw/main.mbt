@@ -6,8 +6,8 @@ async fn write_line(tty : @tty.Tty, line : String) -> Unit {
 
 ///|
 async fn run_raw_loop(tty : @tty.Tty) -> Unit {
-  while true {
-    match tty.read_event() {
+  while tty.read_event() is Some(event) {
+    match event {
       Input(Key({ code: Char('q'), .. })) => {
         write_line(tty, "q pressed; leaving raw mode")
         break

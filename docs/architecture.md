@@ -188,7 +188,9 @@ Current shape:
 - `EventReader` holds the byte-decoding window and reads bytes on demand from
   any `ByteReader` passed to `EventReader::read_event`.
 - `EventReader::read_event` owns the ESC timeout boundary and returns internal
-  terminal stream events.
+  terminal stream events (`Event?`), returning `None` at clean EOF and flushing
+  incomplete mid-sequence prefixes (including unclosed bracketed pastes) as
+  their fallback event before returning `None` on the next read.
 - Internal stream `Event` contains public user input events and terminal
   responses such as cursor-position reports, kitty keyboard enhancement flags,
   and primary device attributes replies.
@@ -212,10 +214,10 @@ must segment and measure that text at their own layer.
 
 Bracketed paste decoding treats payload bytes as text until the closing
 `CSI 201 ~` marker without applying `esc_timeout_ms` or a size cap, matching
-crossterm and ultraviolet. Payloads that are invalid UTF-8 are reported as
-`Unknown` rather than partial paste text; cancellation or resize interruptions
-preserve buffered bytes via `EventReader` rollback so the next read resumes the
-paste.
+crossterm and ultraviolet. Payloads that are invalid UTF-8 (or unclosed at EOF)
+are reported as `Unknown` rather than partial paste text; cancellation or resize
+interruptions preserve buffered bytes via `EventReader` rollback so the next
+read resumes the paste.
 
 SGR mouse decoding supports xterm 1006 reports (`CSI < cb ; col ; row M/m`)
 with 1-based cell coordinates. SGR pixel coordinates, X10, UTF-8 mouse, and

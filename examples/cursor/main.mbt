@@ -103,10 +103,8 @@ async fn run_cursor_demo(tty : @tty.Tty) -> Unit {
   draw_box(tty, anchor, size)
   draw_marker(tty, anchor, x, y)
   draw_status(tty, anchor, size, x, y, visible)
-  while true {
-    guard tty.read_event() is Input(Key({ code: Char(key), .. })) else {
-      continue
-    }
+  while tty.read_event() is Some(event) {
+    guard event is Input(Key({ code: Char(key), .. })) else { continue }
     if key == 'q' || key == 'Q' {
       break
     }

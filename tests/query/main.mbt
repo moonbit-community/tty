@@ -8,7 +8,7 @@ async fn main {
       None => @stdio.stdout.write("cpr: none\n")
     }
     match tty.read_event() {
-      Input(Key({ code: Char(ch), .. })) =>
+      Some(Input(Key({ code: Char(ch), .. }))) =>
         @stdio.stdout.write("after-cpr: char=\{ch}\n")
       other => @stdio.stdout.write("after-cpr: \{Repr(other)}\n")
     }
@@ -23,13 +23,13 @@ async fn main {
       _ => @stdio.stdout.write("colors: none\n")
     }
     match tty.read_event() {
-      Input(FocusIn) => @stdio.stdout.write("after-colors: focus-in\n")
+      Some(Input(FocusIn)) => @stdio.stdout.write("after-colors: focus-in\n")
       other => @stdio.stdout.write("after-colors: \{Repr(other)}\n")
     }
     let kitty_yes = tty.query_kitty_keyboard_support(timeout_ms=2000)
     @stdio.stdout.write("kitty-yes: \{kitty_yes}\n")
     match tty.read_event() {
-      Input(Key({ code: Char(ch), .. })) =>
+      Some(Input(Key({ code: Char(ch), .. }))) =>
         @stdio.stdout.write("after-kitty: char=\{ch}\n")
       other => @stdio.stdout.write("after-kitty: \{Repr(other)}\n")
     }

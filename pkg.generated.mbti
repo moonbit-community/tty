@@ -159,7 +159,7 @@ pub async fn Tty::query_cursor_position(Self, timeout_ms? : Int32) -> CursorPosi
 pub async fn Tty::query_default_background_color(Self, timeout_ms? : Int32) -> @color.Rgb16?
 pub async fn Tty::query_default_foreground_color(Self, timeout_ms? : Int32) -> @color.Rgb16?
 pub async fn Tty::query_kitty_keyboard_support(Self, timeout_ms? : Int32) -> Bool
-pub async fn Tty::read_event(Self, esc_timeout_ms? : Int32) -> Event
+pub async fn Tty::read_event(Self, esc_timeout_ms? : Int32) -> Event?
 pub async fn Tty::reset_background(Self) -> Unit
 pub async fn Tty::reset_bold(Self) -> Unit
 pub async fn Tty::reset_foreground(Self) -> Unit
