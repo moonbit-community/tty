@@ -98,7 +98,10 @@ async fn decode_records(
     let decoder = @input.EventReader::new()
     let source = PipeSource(reader)
     for _ in 0..<count {
-      events.push(decoder.read_event(source))
+      guard decoder.read_event(source) is Some(event) else {
+        fail("unexpected eof while decoding records")
+      }
+      events.push(event)
     }
     reader.close()
   }

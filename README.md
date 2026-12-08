@@ -119,8 +119,8 @@ async fn main {
   defer tty.close()
   tty.with_raw_mode(() => {
     tty.write("press q to quit\r\n")
-    while true {
-      match tty.read_event() {
+    while tty.read_event() is Some(event) {
+      match event {
         Input(Key({ code: Char('q'), .. })) => break
         Input(_) => ()
         Resize(_) => ()

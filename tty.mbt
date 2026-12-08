@@ -75,7 +75,7 @@ pub async fn Tty::close(self : Self) -> Unit nocancel {
 }
 
 ///|
-/// Read the next root terminal event.
+/// Read the next root terminal event, or `None` on EOF.
 ///
 /// `esc_timeout_ms` controls the short wait used to distinguish a standalone
 /// Escape key from the start of a longer escape sequence. Coordinate calls to
@@ -83,17 +83,17 @@ pub async fn Tty::close(self : Self) -> Unit nocancel {
 pub async fn Tty::read_event(
   self : Self,
   esc_timeout_ms~ : Int32 = 50,
-) -> Event {
+) -> Event? {
   if @async.is_being_cancelled() {
     @async.pause()
   }
   if self.pending_input.length() > 0 {
-    return Input(self.pending_input.remove(0))
+    return Some(Input(self.pending_input.remove(0)))
   }
   for ;; {
     if self.resize_pending {
       self.resize_pending = false
-      return Resize(self.window_size())
+      return Some(Resize(self.window_size()))
     }
     try self.read_decoded_input_event(esc_timeout_ms) catch {
       Resized => self.resize_pending = true
@@ -108,14 +108,15 @@ pub async fn Tty::read_event(
 async fn Tty::read_decoded_input_event(
   self : Self,
   esc_timeout_ms : Int32,
-) -> Event {
+) -> Event? {
   for ;; {
     match self.reader.read_event(self, esc_timeout_ms~) {
-      Input(event) => return Input(event)
-      CursorPosition(..) => ()
-      KeyboardEnhancementFlags(_) => ()
-      PrimaryDeviceAttributes(_) => ()
-      DynamicColor(..) => ()
+      Some(Input(event)) => return Some(Input(event))
+      Some(CursorPosition(..)) => ()
+      Some(KeyboardEnhancementFlags(_)) => ()
+      Some(PrimaryDeviceAttributes(_)) => ()
+      Some(DynamicColor(..)) => ()
+      None => return None
     }
   }
 }
@@ -126,7 +127,7 @@ async fn Tty::read_decoded_input_event(
 async fn Tty::read_internal_event(
   self : Self,
   esc_timeout_ms~ : Int32 = 50,
-) -> @input.Event {
+) -> @input.Event? {
   for ;; {
     try self.reader.read_event(self, esc_timeout_ms~) catch {
       Resized => self.resize_pending = true
@@ -162,14 +163,15 @@ pub async fn Tty::query_cursor_position(
     self.write(@vt.request_cursor_position)
     for ;; {
       match self.read_internal_event() {
-        CursorPosition(row~, col~) => return { row, col, }
-        Input(event) => self.pending_input.push(event)
-        KeyboardEnhancementFlags(_) => ()
-        PrimaryDeviceAttributes(_) => ()
-        DynamicColor(..) => ()
+        Some(CursorPosition(row~, col~)) => return Some({ row, col, })
+        Some(Input(event)) => self.pending_input.push(event)
+        Some(KeyboardEnhancementFlags(_)) => ()
+        Some(PrimaryDeviceAttributes(_)) => ()
+        Some(DynamicColor(..)) => ()
+        None => return None
       }
     }
-  })
+  }).unwrap_or(None)
 }
 
 ///|
@@ -186,11 +188,11 @@ pub async fn Tty::query_kitty_keyboard_support(
     self.write(@vt.request_primary_device_attributes)
     for ;; {
       match self.read_internal_event() {
-        KeyboardEnhancementFlags(_) => return true
-        PrimaryDeviceAttributes(_) => return false
-        CursorPosition(..) => ()
-        DynamicColor(..) => ()
-        Input(event) => self.pending_input.push(event)
+        Some(KeyboardEnhancementFlags(_)) => return true
+        Some(PrimaryDeviceAttributes(_)) | None => return false
+        Some(CursorPosition(..)) => ()
+        Some(DynamicColor(..)) => ()
+        Some(Input(event)) => self.pending_input.push(event)
       }
     }
   }).unwrap_or(false)
@@ -246,14 +248,15 @@ async fn Tty::query_dynamic_color(
     self.write(request)
     for ;; {
       match self.read_internal_event() {
-        DynamicColor(code~, red~, green~, blue~) if code == expected_code =>
-          return { red, green, blue, }
-        DynamicColor(..) => ()
-        CursorPosition(..) => ()
-        KeyboardEnhancementFlags(_) => ()
-        PrimaryDeviceAttributes(_) => ()
-        Input(event) => self.pending_input.push(event)
+        Some(DynamicColor(code~, red~, green~, blue~)) if code == expected_code =>
+          return Some(@color.Rgb16::{ red, green, blue, })
+        Some(DynamicColor(..)) => ()
+        Some(CursorPosition(..)) => ()
+        Some(KeyboardEnhancementFlags(_)) => ()
+        Some(PrimaryDeviceAttributes(_)) => ()
+        Some(Input(event)) => self.pending_input.push(event)
+        None => return None
       }
     }
-  })
+  }).unwrap_or(None)
 }

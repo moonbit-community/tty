@@ -260,11 +260,7 @@ fn is_exit_input(input : @tty/input.InputEvent) -> Bool {
 async fn run_input_events(tty : @tty.Tty) -> Unit {
   writeln(tty, "input event demo")
   writeln(tty, "Events print as they arrive. Ctrl-C exits.")
-  while true {
-    let event = tty.read_event(esc_timeout_ms~) catch {
-      @core_io.ReaderError::UnexpectedEof => break
-      error => raise error
-    }
+  while tty.read_event(esc_timeout_ms~) is Some(event) {
     match event {
       Input(input) => {
         writeln(tty, describe_input(input))

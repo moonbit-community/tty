@@ -23,6 +23,7 @@ struct EventReader {
   mut head : Int32
   mut read : Int32
   mut tail : Int32
+  mut pending_eof : Bool
 }
 
 ///|
@@ -33,59 +34,72 @@ pub fn EventReader::new() -> EventReader {
     head: 0,
     read: 0,
     tail: 0,
+    pending_eof: false,
   }
 }
 
 ///|
-/// Read one terminal stream event from `source`.
+/// Read one terminal stream event from `source`, or `None` on clean EOF.
 ///
 /// `esc_timeout_ms` is the short wait used after an event has started to
 /// disambiguate standalone Esc and incomplete multi-byte sequences. Once a
 /// bracketed paste starts (`CSI 200 ~`), payload reading waits for `CSI 201 ~`
-/// without applying `esc_timeout_ms`.
+/// without applying `esc_timeout_ms`. If EOF arrives mid-sequence (including
+/// inside an unclosed bracketed paste), the incomplete prefix is flushed as
+/// its fallback event (`Escape`, `Alt+[`, `Alt+]`, or `Unknown`) and the next
+/// call returns `None`.
 pub async fn[R : ByteReader] EventReader::read_event(
   self : EventReader,
   source : R,
   esc_timeout_ms~ : Int32 = 50,
-) -> Event {
+) -> Event? {
   if @async.is_being_cancelled() {
     @async.pause()
   }
   errdefer self.rollback()
-  let byte = self.read_byte(source)
+  guard self.read_byte(source) is Some(byte) else {
+    self.pending_eof = false
+    return None
+  }
   let event = if byte == Esc {
     read_escape(self, source, esc_timeout_ms)
   } else {
     Input(read_byte_event(self, source, byte, esc_timeout_ms))
   }
   self.commit()
-  event
+  Some(event)
 }
 
 ///|
 async fn[R : ByteReader] EventReader::read_byte(
   self : EventReader,
   source : R,
-) -> Byte {
+) -> Byte? {
   if self.read == self.tail {
-    self.fill(source)
+    if self.pending_eof || !self.fill(source) {
+      return None
+    }
   }
   let byte = self.data[self.read]
   self.read += 1
-  byte
+  Some(byte)
 }
 
 ///|
 async fn[R : ByteReader] EventReader::fill(
   self : EventReader,
   source : R,
-) -> Unit {
+) -> Bool {
   if self.tail == self.data.length() {
     self.ensure_capacity(1)
   }
   let n = source.read_into(self.data.mut_view(start=self.tail))
-  guard n > 0 else { raise @core_io.ReaderError::UnexpectedEof }
+  if n <= 0 {
+    self.pending_eof = true
+    return false
+  }
   self.tail += n
+  true
 }
 
 ///|
@@ -170,7 +184,7 @@ async fn[R : ByteReader] read_escape(
   esc_timeout_ms : Int32,
 ) -> Event {
   guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte(source))
-    is Some(byte) else {
+    is Some(Some(byte)) else {
     Input(Key(KeyEvent(Escape)))
   }
   match byte {
@@ -197,7 +211,7 @@ async fn[R : ByteReader] read_osc(
 ) -> Event {
   for ;; {
     guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte(source))
-      is Some(byte) else {
+      is Some(Some(byte)) else {
       return match reader.view() {
         [Esc, b']'] =>
           Input(Key(KeyEvent(Char(']'), modifiers=KeyModifiers(alt=true))))
@@ -210,7 +224,7 @@ async fn[R : ByteReader] read_osc(
         guard @async.with_timeout_opt(esc_timeout_ms, () => {
             reader.read_byte(source)
           })
-          is Some(byte) else {
+          is Some(Some(byte)) else {
           return Input(Unknown(reader.view().copy_to_bytes()))
         }
         if byte == b'\\' {
@@ -314,7 +328,7 @@ async fn[R : ByteReader] read_ss3(
   esc_timeout_ms~ : Int32,
 ) -> @public_input.InputEvent {
   guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte(source))
-    is Some(byte) else {
+    is Some(Some(byte)) else {
     return Unknown(reader.view().copy_to_bytes())
   }
   if byte == Esc {
@@ -333,7 +347,7 @@ async fn[R : ByteReader] read_csi(
   let mut seen_intermediate = false
   for ;; {
     guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte(source))
-      is Some(byte) else {
+      is Some(Some(byte)) else {
       return match reader.view() {
         [Esc, b'['] =>
           Input(Key(KeyEvent(Char('['), modifiers=KeyModifiers(alt=true))))
@@ -370,7 +384,9 @@ async fn[R : ByteReader] read_bracketed_paste(
   source : R,
 ) -> Event {
   for ;; {
-    ignore(reader.read_byte(source))
+    guard reader.read_byte(source) is Some(_) else {
+      return Input(Unknown(reader.view().copy_to_bytes()))
+    }
     if parse_bracketed_paste(reader.view()) is Some(event) {
       return event
     }
@@ -748,7 +764,7 @@ async fn[R : ByteReader] read_utf8_text(
   }
   for _ in 1..<len {
     guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte(source))
-      is Some(byte) else {
+      is Some(Some(byte)) else {
       return Unknown(reader.view().copy_to_bytes())
     }
     if !is_utf8_continuation(byte) {

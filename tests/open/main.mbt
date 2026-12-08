@@ -7,7 +7,7 @@ async fn verify_reopen() -> Unit {
     first.enter_raw_mode()
     @stdio.stdout.write("reopen-ready\n")
     match first.read_event() {
-      Input(Key({ code: Char(ch), .. })) => ch
+      Some(Input(Key({ code: Char(ch), .. }))) => ch
       other => fail("unexpected first event: \{Repr(other)}")
     }
   }
@@ -18,7 +18,7 @@ async fn verify_reopen() -> Unit {
   }
   second.enter_raw_mode()
   let second_char = match second.read_event() {
-    Input(Key({ code: Char(ch), .. })) => ch
+    Some(Input(Key({ code: Char(ch), .. }))) => ch
     other => fail("unexpected second event: \{Repr(other)}")
   }
   guard first_char == 'a' && second_char == 'b' else {

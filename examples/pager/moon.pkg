@@ -1,7 +1,6 @@
 import {
   "moonbitlang/async",
   "moonbitlang/async/fs" @async/fs,
-  "moonbitlang/core/async/io" @core_io,
   "moonbitlang/core/argparse",
   "moonbitlang/core/env",
   "kawaz/grapheme",
