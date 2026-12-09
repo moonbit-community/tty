@@ -12,6 +12,8 @@ priv enum Command {
   Goto(Int32)
   PageUp(Int32)
   PageDown(Int32)
+  HalfPageUp(Int32)
+  HalfPageDown(Int32)
   Resize(@tty.WindowSize)
 }
 
@@ -54,11 +56,6 @@ priv struct Key {
 ///|
 fn Key::Key(code : @input.KeyCode, ctrl~ : Bool = false) -> Key {
   { code, ctrl, }
-}
-
-///|
-fn Key::char(code : Char, ctrl~ : Bool = false) -> Key {
-  { code: Char(code), ctrl, }
 }
 
 ///|
@@ -151,27 +148,29 @@ fn main {
   let count_binding = Continue(Map([]))
   guard! count_binding is Continue(count_map)
   for i in 0..<=9 {
-    let key = Key::char(('0'.to_int() + i).unsafe_to_char())
+    let key = Key(Char(('0'.to_int() + i).unsafe_to_char()))
     count_map[key] = count_binding
   }
   let countable : Array[(Key, Command)] = [
-    (Key::char('j'), Down(1)),
+    (Key(Char('j')), Down(1)),
     (Key(Down), Down(1)),
-    (Key::char('k'), Up(1)),
+    (Key(Char('k')), Up(1)),
     (Key(Up), Up(1)),
-    (Key::char('h'), Left(1)),
+    (Key(Char('h')), Left(1)),
     (Key(Left), Left(1)),
-    (Key::char('l'), Right(1)),
+    (Key(Char('l')), Right(1)),
     (Key(Right), Right(1)),
-    (Key::char('G'), Bottom),
-    (Key::char('u', ctrl=true), PageUp(1)),
+    (Key(Char('G')), Bottom),
+    (Key(Char('u'), ctrl=true), HalfPageUp(1)),
+    (Key(Char('b'), ctrl=true), PageUp(1)),
     (Key(PageUp), PageUp(1)),
-    (Key::char('d', ctrl=true), PageDown(1)),
+    (Key(Char('d'), ctrl=true), HalfPageDown(1)),
+    (Key(Char('f'), ctrl=true), PageDown(1)),
     (Key(PageDown), PageDown(1)),
   ]
   let root_map : Map[Key, KeyBindings] = Map([])
   for i in 1..<=9 {
-    let key = Key::char(('0'.to_int() + i).unsafe_to_char())
+    let key = Key(Char(('0'.to_int() + i).unsafe_to_char()))
     root_map[key] = count_binding
   }
   for pair in countable {
@@ -179,13 +178,13 @@ fn main {
     count_map[key] = Command(cmd)
     root_map[key] = Command(cmd)
   }
-  root_map[Key::char('0')] = Command(LineStart)
+  root_map[Key(Char('0'))] = Command(LineStart)
   root_map[Key(Home)] = Command(LineStart)
-  root_map[Key::char('$')] = Command(LineEnd)
+  root_map[Key(Char('$'))] = Command(LineEnd)
   root_map[Key(End)] = Command(LineEnd)
-  root_map[Key::char('q')] = Command(Quit)
-  root_map[Key::char('c', ctrl=true)] = Command(Quit)
-  root_map[Key::char('g')] = Continue(Map([(Key::char('g'), Command(Top))]))
+  root_map[Key(Char('q'))] = Command(Quit)
+  root_map[Key(Char('c'), ctrl=true)] = Command(Quit)
+  root_map[Key(Char('g'))] = Continue(Map([(Key(Char('g')), Command(Top))]))
   let dispatcher = Dispatcher(root_map)
   @async.with_task_group <| g => {
     g.spawn_bg() <| () => {
@@ -218,6 +217,8 @@ fn main {
             LineEnd => pager.goto_line_end()
             PageUp(k) => pager.move_up(k * pager.content.window())
             PageDown(k) => pager.move_down(k * pager.content.window())
+            HalfPageUp(k) => pager.move_up(k * pager.content.window() / 2)
+            HalfPageDown(k) => pager.move_down(k * pager.content.window() / 2)
             Goto(line) => pager.goto_line((line - 1).to_int64())
             Top => pager.goto_top()
             Bottom => pager.goto_bottom()
