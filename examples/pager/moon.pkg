@@ -1,11 +1,14 @@
 import {
-  "moonbitlang/async",
-  "moonbitlang/async/fs" @async/fs,
-  "moonbitlang/core/argparse",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
-  "kawaz/grapheme",
-  "moonbit-community/unicodewidth",
   "moonbit-community/tty",
+  "moonbit-community/tty/input",
+  "moonbit-community/tty/examples/pager/internal/content",
+  "moonbit-community/tty/examples/pager/internal/width",
+  "moonbit-community/unicode-segmentation" @segmentation,
 }
 
 supported_targets = "-all+native+wasm"

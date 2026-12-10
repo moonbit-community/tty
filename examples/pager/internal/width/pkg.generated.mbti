@@ -1,0 +1,15 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/tty/examples/pager/internal/width"
+
+// Values
+pub fn grapheme_width(StringView, cjk? : Bool) -> Int32
+
+pub fn width(StringView, cjk? : Bool) -> Int32
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
