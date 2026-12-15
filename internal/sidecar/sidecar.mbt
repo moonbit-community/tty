@@ -9,6 +9,7 @@ pub suberror Resized
 /// Failure communicating with or reported by the sidecar process.
 #derive(Debug)
 pub suberror SidecarError {
+  Unavailable(String)
   RemoteError(String)
   UnsupportedVersion(Int32)
   MissingHello
@@ -24,12 +25,10 @@ pub suberror SidecarError {
 /// bytes on every platform: the Windows sidecar's raw console records are
 /// encoded into VT input bytes as they arrive. Writing to it writes to the
 /// terminal.
-#warnings("-14")
 struct Sidecar {
-  pid : Int32
-  to_child : @async/process.WriteToProcess
-  from_child : @async/process.ReadFromProcess
+  proc : @async/process.OrphanProcess
   conn : Connection
+  write_ctrl : @async/io.BinaryWriterController
   // A directory holding the executable, deleted once the process is reaped.
   temp_dir : String?
   mut rows : Int32
@@ -46,35 +45,23 @@ struct Sidecar {
 /// Start the sidecar executable at `path` with `env` added to its
 /// environment, and wait for its hello frame. A `temp_dir` holding the
 /// executable is removed by `wait`.
-#warnings("-14")
 pub async fn spawn(
   path : String,
   env~ : Map[String, String] = Map([]),
   temp_dir~ : String? = None,
 ) -> Sidecar {
-  let (child_stdin, to_child) = @async/process.write_to_process()
-  let (from_child, child_stdout) = {
-    errdefer to_child.close()
-    @async/process.read_from_process()
-  }
-  let pid = {
-    errdefer to_child.close()
-    errdefer from_child.close()
-    defer child_stdout.close()
-    @async/process.spawn_orphan(
-      path,
-      [],
-      extra_env=env,
-      stdin=child_stdin,
-      stdout=child_stdout,
-    )
-  }
-  let conn = Connection::new(from_child, to_child)
+  let proc = @async/process.spawn_orphan(
+    path,
+    [],
+    extra_env=env,
+    stdin=FeedFromParent,
+    stdout=Collect,
+  )
+  let conn = Connection::new(proc.stdout, proc.stdin)
   let sidecar = {
-    pid,
-    to_child,
-    from_child,
+    proc,
     conn,
+    write_ctrl: BinaryWriterController(),
     temp_dir,
     rows: 0,
     cols: 0,
@@ -102,7 +89,7 @@ pub async fn spawn(
 
 ///|
 pub fn Sidecar::pid(self : Sidecar) -> Int32 {
-  self.pid
+  self.proc.pid
 }
 
 ///|
@@ -129,8 +116,8 @@ pub async fn Sidecar::set_raw(self : Sidecar, on : Bool) -> Unit {
 }
 
 ///|
-/// Close both pipes. The sidecar restores the terminal and exits when its
-/// command pipe closes. Safe to call more than once.
+/// Close the command pipe. The sidecar restores the terminal and exits when
+/// its command pipe closes. Safe to call more than once.
 pub fn Sidecar::close(self : Sidecar) -> Unit {
   if self.closed {
     return
@@ -139,7 +126,7 @@ pub fn Sidecar::close(self : Sidecar) -> Unit {
   // Only the command pipe: its EOF tells the sidecar to finish. The event
   // pipe stays open until `wait` has drained it, or the sidecar would hit
   // EPIPE on its queued events and exit before running the last commands.
-  self.to_child.close()
+  self.proc.stdin.close()
 }
 
 ///|
@@ -153,14 +140,9 @@ pub async fn Sidecar::wait(self : Sidecar) -> Unit nocancel {
   @async.protect_from_cancel(() => {
     self.close()
     self.drain_events()
-    self.from_child.close()
-    // Windows has no zombies: once the sidecar has exited and closed its
-    // pipe, its process object can already be gone, and opening it by pid
-    // fails (on wasm the host traps) or names a reused pid. There is
-    // nothing to reap, so only the executable's directory is removed.
-    if !(@async.platform is Windows) {
-      ignore(@async/process.wait_pid(self.pid))
-    }
+    self.proc.stdout.close()
+    defer self.proc.close()
+    ignore(self.proc.wait())
     self.reaped = true
     if self.temp_dir is Some(dir) {
       remove_temp_dir(dir)
@@ -188,7 +170,7 @@ async fn remove_temp_dir(dir : String) -> Unit {
     1
   }
   for attempt in 1..<=attempts {
-    try @async/fs.rmdir(dir, recursive=true) catch {
+    try @async/fs.remove(dir, recursive=true, allow_missing=true) catch {
       _ if attempt < attempts => @async.sleep(WINDOWS_RMDIR_RETRY_MS)
       _ => ()
     } noraise {
@@ -201,13 +183,7 @@ async fn remove_temp_dir(dir : String) -> Unit {
 /// Read and discard events until the sidecar closes its end, which it does
 /// once it has run every command sent before `close`.
 async fn Sidecar::drain_events(self : Sidecar) -> Unit {
-  let scratch = FixedArray::make(4096, b'\x00')
-  for ;; {
-    let n = self.from_child.read(scratch) catch { _ => break }
-    if n == 0 {
-      break
-    }
-  }
+  ignore(self.proc.stdout.drop_all() catch { _ => 0L })
 }
 
 ///|
@@ -240,7 +216,20 @@ pub async fn Sidecar::read_into(
 }
 
 ///|
-pub impl @async/io.Writer for Sidecar with fn write_once(
+pub impl @async/io.BinaryWriter for Sidecar
+
+///|
+impl @async/io.BinaryWriterImpl for Sidecar with fn name(_self) {
+  "@sidecar.Sidecar"
+}
+
+///|
+impl @async/io.BinaryWriterImpl for Sidecar with fn get_controller(self) {
+  self.write_ctrl
+}
+
+///|
+impl @async/io.BinaryWriterImpl for Sidecar with fn raw_write_impl(
   self,
   buf,
   offset~,
@@ -253,4 +242,9 @@ pub impl @async/io.Writer for Sidecar with fn write_once(
 }
 
 ///|
-pub extend Sidecar with @async/io.Writer::{write_once, write, write_reader}
+impl @async/io.BinaryWriterImpl for Sidecar with fn flush_partial_data(self) {
+  ignore(self)
+}
+
+///|
+pub extend Sidecar with @async/io.BinaryWriter::{write, write_reader}

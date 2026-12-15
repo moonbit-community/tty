@@ -8,7 +8,7 @@ pub struct WindowSize {
 
 ///|
 /// The visible terminal window size.
-pub fn Tty::window_size(self : Self) -> WindowSize raise @os_error.OSError {
+pub fn Tty::window_size(self : Self) -> WindowSize raise {
   let (rows, cols) = backend_size(self.backend)
   { rows, cols, }
 }

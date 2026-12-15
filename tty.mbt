@@ -35,6 +35,7 @@ struct Tty {
   // Serializes output writes so a single `write` call lands on the terminal
   // atomically with respect to other concurrent writers.
   write_lock : @lock.Lock
+  write_ctrl : @io.BinaryWriterController
   // A resize noticed while a request/response query owned the reader; it is
   // reported by the next `read_event`.
   mut resize_pending : Bool
@@ -47,6 +48,7 @@ fn new_tty(backend : Backend) -> Tty {
     reader: @input.EventReader::new(),
     pending_input: [],
     write_lock: @lock.Lock::new(),
+    write_ctrl: BinaryWriterController(),
     resize_pending: false,
   }
 }
@@ -139,16 +141,44 @@ async fn Tty::read_internal_event(
 }
 
 ///|
-/// Write bytes or UTF-8 text to the terminal output handle.
+/// Write bytes to the terminal output handle.
 ///
 /// The write is serialized through an internal lock, so a single call lands on
 /// the terminal atomically even when multiple tasks write concurrently. To make
 /// a multi-call sequence atomic, assemble it into one buffer and issue a single
 /// `write`.
-pub async fn Tty::write(self : Self, data : &@async/io.Data) -> Unit {
-  let bytes = data.binary()
-  self.write_lock.with_lock(() => backend_write(self.backend, bytes[:]))
+pub impl @io.BinaryWriter for Tty
+
+///|
+impl @io.BinaryWriterImpl for Tty with fn name(_self) {
+  "@tty.Tty"
 }
+
+///|
+impl @io.BinaryWriterImpl for Tty with fn get_controller(self) {
+  self.write_ctrl
+}
+
+///|
+impl @io.BinaryWriterImpl for Tty with fn raw_write_impl(
+  self,
+  buf,
+  offset~,
+  len~,
+) {
+  self.write_lock.with_lock(() => {
+    backend_write(self.backend, buf[offset:offset + len])
+  })
+  len
+}
+
+///|
+impl @io.BinaryWriterImpl for Tty with fn flush_partial_data(self) {
+  ignore(self)
+}
+
+///|
+pub extend Tty with @io.BinaryWriter::{write, write_reader}
 
 ///|
 /// Query the terminal cursor position.

@@ -1,9 +1,9 @@
 import {
-  "moonbitlang/async",
-  "moonbitlang/async/fs" @async/fs,
-  "moonbitlang/async/io" @async/io,
-  "moonbitlang/async/os_error",
-  "moonbitlang/async/process" @async/process,
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs" @async/fs,
+  "moonbitlang/core/async/io" @async/io,
+  "moonbitlang/core/async/process" @async/process,
+  "moonbitlang/core/async/types",
   "moonbitlang/core/buffer",
   "moonbitlang/core/compress/flate",
   "moonbitlang/core/encoding/utf8",
@@ -13,8 +13,10 @@ import {
 }
 
 import {
-  "moonbitlang/async",
-  "moonbitlang/async/pipe" @async/pipe,
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/io" @async/io,
+  "moonbitlang/core/async/os_error",
+  "moonbitlang/core/deque",
 } for "test"
 
 formatter(ignore: [ "sidecars.generated.mbt" ])

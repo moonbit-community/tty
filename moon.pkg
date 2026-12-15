@@ -1,7 +1,6 @@
 import {
-  "moonbitlang/async",
-  "moonbitlang/async/os_error",
-  "moonbitlang/async/io" @async/io,
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/io",
   "moonbitlang/core/buffer",
   "moonbit-community/tty/color",
   "moonbit-community/tty/input" @public_input,
@@ -13,7 +12,6 @@ import {
 #cfg(target="native")
 import {
   "moonbitlang/core/async/tty" @core_tty,
-  "moonbitlang/core/async/os_error" @core_os_error,
 }
 
 #cfg(target="wasm")

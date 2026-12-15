@@ -72,9 +72,12 @@ the terminal device is owned by a sidecar process (`sidecar/`), driven by
 on native, `@sidecar.Sidecar` on wasm) and implements `internal/input.ByteReader`
 privately without a wrapper `Terminal` struct.
 
-`Tty` is intentionally opaque and non-generic. Raw file and stdio I/O belongs
-to `moonbitlang/async/fs` and `moonbitlang/async/stdio`; the root package does
-not wrap stream handles or expose `isatty`.
+`Tty` is intentionally opaque and non-generic. It implements
+`moonbitlang/core/async/io.BinaryWriter` (with atomic per-call write
+serialization) and leaves UTF-8 text adaptation to `@io.Utf8Writer(tty)` or
+`Command::Print`. Raw file and stdio I/O belongs to
+`moonbitlang/core/async/fs` and `moonbitlang/core/async/stdio`; the root
+package does not wrap stream handles or expose `isatty`.
 
 ### Internal VT Helpers
 
@@ -103,7 +106,7 @@ It should not:
 
 - be imported by examples or downstream callers
 - write to or own an output stream
-- depend on `@io.Writer`
+- depend on `@io.BinaryWriter`
 - remember cursor position
 - model a screen buffer
 
@@ -281,7 +284,7 @@ handle-based storage per target.
 On native targets, `Tty::open()` uses `moonbitlang/core/async/tty` directly
 (opening `/dev/tty` or the controlling tty device on Unix and `CONIN$`/`CONOUT$`
 on Windows, sharing the same runtime event loop and `SIGWINCH` handling as
-`moonbitlang/async`). On wasm targets, the terminal is owned by a sidecar
+`moonbitlang/core/async`). On wasm targets, the terminal is owned by a sidecar
 process driven over its stdio pipes with a small frame protocol
 (`sidecar/README.md`, `internal/sidecar`). The sidecar executable is embedded
 in the package per OS and architecture, or named by `TTY_SIDECAR`; this is what
@@ -353,7 +356,7 @@ specific operation needs platform dispatch. Pure `vt` helpers remain byte-only.
 
 Input decoding has three boundaries:
 
-- byte acquisition from `@io.Reader`
+- byte acquisition from `ByteReader`
 - ESC timeout handling
 - conversion from recognized byte patterns to `Event`
 

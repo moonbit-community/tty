@@ -4,8 +4,7 @@ package "moonbit-community/tty"
 import {
   "moonbit-community/tty/color",
   "moonbit-community/tty/input",
-  "moonbitlang/async/io",
-  "moonbitlang/async/os_error",
+  "moonbitlang/core/async/io",
   "moonbitlang/core/debug",
 }
 
@@ -183,7 +182,7 @@ pub async fn Tty::set_reverse(Self) -> Unit
 pub async fn Tty::set_top_bottom_margins(Self, Int32, Int32) -> Unit
 pub async fn Tty::set_underline(Self) -> Unit
 pub async fn Tty::show_cursor(Self) -> Unit
-pub fn Tty::window_size(Self) -> WindowSize raise @os_error.OSError
+pub fn Tty::window_size(Self) -> WindowSize raise
 pub async fn[T] Tty::with_alt_screen(Self, async () -> T) -> T
 pub async fn[T] Tty::with_bracketed_paste(Self, async () -> T) -> T
 pub async fn[T] Tty::with_cursor_style(Self, CursorStyle, async () -> T) -> T
@@ -196,8 +195,10 @@ pub async fn[T] Tty::with_progress(Self, ProgressState, async () -> T) -> T
 pub async fn[T] Tty::with_raw_mode(Self, async () -> T) -> T
 pub async fn[T] Tty::with_synchronized_update(Self, async () -> T) -> T
 pub async fn[T] Tty::with_top_bottom_margins(Self, Int32, Int32, async () -> T) -> T
-pub async fn Tty::write(Self, &@io.Data) -> Unit
+pub async fn Tty::write(Self, BytesView) -> Unit raise @io.WriterError
 pub async fn Tty::write_hyperlink(Self, StringView, StringView, id? : StringView) -> Unit
+pub async fn Tty::write_reader(Self, &@io.BinaryReader) -> Unit
+pub impl @io.BinaryWriter for Tty
 
 #derive(Eq, Hash, @debug.Debug)
 pub struct WindowSize {

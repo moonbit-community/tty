@@ -9,6 +9,7 @@ async fn platform_key() -> String {
     Linux => "linux"
     MacOS => "macos"
     Windows => "windows"
+    @types.Platform::.. => "unknown"
   }
   let arch = match @async.platform {
     Windows =>
@@ -17,9 +18,9 @@ async fn platform_key() -> String {
         _ => "x86_64"
       }
     _ => {
-      let (exit, out) = @async/process.collect_stdout("uname", ["-m"])
-      guard exit == 0 else { return os + "-unknown" }
-      match out.text().trim().to_owned() {
+      let result = @async/process.run("uname", ["-m"], stdout=Collect)
+      guard result.exit_code == 0 else { return os + "-unknown" }
+      match result.stdout_text().trim().to_owned() {
         "aarch64" | "arm64" => "arm64"
         "x86_64" | "amd64" => "x86_64"
         other => other
@@ -37,16 +38,14 @@ pub async fn open() -> Sidecar {
     return spawn(path)
   }
   if embedded_sidecars.length() == 0 {
-    raise @os_error.OSError(
-      @os_error.errno_ENOTSUP,
-      context="@tty.Tty::open(): no tty sidecar executable, set \{SIDECAR_ENV}",
+    raise Unavailable(
+      "@tty.Tty::open(): no tty sidecar executable, set \{SIDECAR_ENV}",
     )
   }
   let key = platform_key()
   guard embedded_sidecars.get(key) is Some(compressed) else {
-    raise @os_error.OSError(
-      @os_error.errno_ENOTSUP,
-      context="@tty.Tty::open(): no embedded tty sidecar for \{key}, set \{SIDECAR_ENV}",
+    raise Unavailable(
+      "@tty.Tty::open(): no embedded tty sidecar for \{key}, set \{SIDECAR_ENV}",
     )
   }
   let executable = @flate.inflate_exact(compressed[:])
@@ -63,7 +62,7 @@ pub async fn open() -> Sidecar {
   } else {
     "\{dir}/sidecar"
   }
-  @async/fs.write_file(path, executable, permission=0o755)
+  @async/fs.write_binary(path, executable, permission=0o755)
   if !(@async.platform is Windows) {
     @async/fs.chmod(path, 0o755)
   }

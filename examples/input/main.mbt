@@ -3,8 +3,8 @@ let esc_timeout_ms : Int32 = 50
 
 ///|
 async fn writeln(tty : @tty.Tty, line : String) -> Unit {
-  tty.write(line)
-  tty.write("\r\n")
+  @async/io.Utf8Writer(tty).write(line)
+  tty.write(b"\r\n")
 }
 
 ///|

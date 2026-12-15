@@ -48,8 +48,8 @@ Use `Tty::open()` when an operation needs a real terminal handle:
   reset, hyperlinks (OSC 8), progress indicators (OSC 9;4), and system
   clipboard write (OSC 52)
 
-Raw file and stdio byte I/O should use `moonbitlang/async/fs` and
-`moonbitlang/async/stdio` directly. The root package does not wrap them as
+Raw file and stdio byte I/O should use `moonbitlang/core/async/fs` and
+`moonbitlang/core/async/stdio` directly. The root package does not wrap them as
 `stdin`, `stdout`, or `stderr`.
 
 VT/ANSI byte construction is an internal implementation detail. Downstream callers
@@ -89,23 +89,26 @@ Add the module and import the packages you need in `moon.pkg`:
 
 ```moonbit
 import {
-  "moonbit-community/tty"
-  "moonbit-community/tty/color" @tty/color
-  "moonbit-community/tty/input" @tty/input
+  "moonbitlang/core/async/io",
+  "moonbit-community/tty",
+  "moonbit-community/tty/color" @tty/color,
+  "moonbit-community/tty/input" @tty/input,
 }
 ```
 
-Write terminal commands through a `Tty`:
+Write terminal commands and bytes through a `Tty` (`Tty` implements
+`@io.BinaryWriter`, so wrap it in `@io.Utf8Writer(tty)` for UTF-8 text):
 
 ```moonbit
 async fn main {
   let tty = @tty.Tty::open()
   defer tty.close()
+  let out = @io.Utf8Writer(tty)
   tty.hide_cursor()
   tty.set_cursor_position(1, 1)
   tty.set_bold()
   tty.set_foreground(Basic(Green))
-  tty.write("hello from tty\r\n")
+  out.write("hello from tty\r\n")
   tty.reset_style()
   tty.show_cursor()
 }
@@ -118,7 +121,7 @@ async fn main {
   let tty = @tty.Tty::open()
   defer tty.close()
   tty.with_raw_mode(() => {
-    tty.write("press q to quit\r\n")
+    tty.write(b"press q to quit\r\n")
     while tty.read_event() is Some(event) {
       match event {
         Input(Key({ code: Char('q'), .. })) => break

@@ -140,7 +140,7 @@ fn split_lines(text : String) -> Array[String] {
 
 ///|
 async fn load_content(args : PagerArgs) -> (String, Array[String]) {
-  (args.path, split_lines(@async/fs.read_file(args.path).text()))
+  (args.path, split_lines(@async/fs.read_text(args.path)))
 }
 
 ///|
@@ -180,7 +180,7 @@ async fn render_content_row(
 ) -> Unit {
   tty.set_cursor_position(row, 1)
   tty.erase_line_all()
-  tty.write(fit_line(text, cols))
+  @async/io.Utf8Writer(tty).write(fit_line(text, cols))
 }
 
 ///|
@@ -212,9 +212,9 @@ async fn render_status_current(
     "q quit  j/k scroll  space/b page"
   }
   let status = "\{title}  \{first}-\{last}/\{lines.length()}  \{controls}"
-  tty.write("\r")
+  tty.write(b"\r")
   tty.erase_line_all()
-  tty.write(fit_line(status, size.cols))
+  @async/io.Utf8Writer(tty).write(fit_line(status, size.cols))
 }
 
 ///|
@@ -223,8 +223,8 @@ async fn write_inline_content_row(
   text : String,
   cols : Int32,
 ) -> Unit {
-  tty.write(fit_line(text, cols))
-  tty.write("\r\n")
+  @async/io.Utf8Writer(tty).write(fit_line(text, cols))
+  tty.write(b"\r\n")
 }
 
 ///|
@@ -279,7 +279,7 @@ async fn scroll_forward_one(
   let rows = body_rows(size)
   tty.set_top_bottom_margins(1, rows)
   tty.set_cursor_position(rows, 1)
-  tty.write("\n")
+  tty.write(b"\n")
   render_content_row(tty, rows, line_at(lines, offset + rows - 1), size.cols)
   render_status(tty, title, lines, offset, size)
 }
@@ -343,7 +343,7 @@ async fn leave_pager(tty : @tty.Tty, full_screen : Bool) -> Unit {
   } else {
     tty.show_cursor()
   }
-  tty.write("\r\n")
+  tty.write(b"\r\n")
 }
 
 ///|

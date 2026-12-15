@@ -1,13 +1,11 @@
 ///|
 /// Native controlling-terminal backend backed by `moonbitlang/core/async/tty`.
-#warnings("-14")
 type Backend = @core_tty.Tty
 
 ///|
 let native_tty : Ref[Tty?] = Ref(None)
 
 ///|
-#warnings("-14")
 async fn open_backend() -> Backend {
   @core_tty.open()
 }
@@ -24,12 +22,8 @@ async fn open_tty() -> Tty {
 }
 
 ///|
-fn backend_size(backend : Backend) -> (Int32, Int32) raise @os_error.OSError {
-  backend.size() catch {
-    @core_os_error.OsError(_, raw_code~, context~) =>
-      raise OSError(raw_code, context~)
-    err => raise OSError(@os_error.errno_ENOTSUP, context=err.to_string())
-  }
+fn backend_size(backend : Backend) -> (Int32, Int32) raise {
+  backend.size()
 }
 
 ///|

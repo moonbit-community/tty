@@ -1,16 +1,16 @@
 ///|
 /// A mutual-exclusion lock.
 ///
-/// `Lock` wraps a binary semaphore: at most one task can hold it at a time.
+/// `Lock` wraps `@async.Mutex`: at most one task can hold it at a time.
 /// Other tasks calling `acquire` block until the holder calls `release`, and
 /// waiters are served first-come-first-serve. Prefer `with_lock`, which pairs
 /// the acquire/release for you and releases even when the action fails.
-struct Lock(@async/semaphore.Semaphore)
+struct Lock(@async.Mutex)
 
 ///|
 /// Create a new, unlocked `Lock`.
 pub fn Lock::new() -> Lock {
-  Lock(Semaphore(1))
+  Lock(Mutex())
 }
 
 ///|

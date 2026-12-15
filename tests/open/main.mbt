@@ -5,7 +5,7 @@ async fn verify_reopen() -> Unit {
   let first_char = {
     defer first.close()
     first.enter_raw_mode()
-    @stdio.stdout.write("reopen-ready\n")
+    @stdio.stdout.text.write("reopen-ready\n")
     match first.read_event() {
       Some(Input(Key({ code: Char(ch), .. }))) => ch
       other => fail("unexpected first event: \{Repr(other)}")
@@ -24,7 +24,7 @@ async fn verify_reopen() -> Unit {
   guard first_char == 'a' && second_char == 'b' else {
     fail("unexpected reopen chars: \{first_char},\{second_char}")
   }
-  @stdio.stdout.write("reopen: \{first_char},\{second_char} reopen-done\n")
+  @stdio.stdout.text.write("reopen: \{first_char},\{second_char} reopen-done\n")
 }
 
 ///|
@@ -39,9 +39,9 @@ async fn main {
   let tty = @tty.Tty::open()
   defer tty.close()
   let size = tty.window_size()
-  @stdio.stdout.write("open: ok\n")
-  @stdio.stdout.write("rows: \{size.rows}\n")
-  @stdio.stdout.write("cols: \{size.cols}\n")
-  tty.write("open-write: ok\n")
+  @stdio.stdout.text.write("open: ok\n")
+  @stdio.stdout.text.write("rows: \{size.rows}\n")
+  @stdio.stdout.text.write("cols: \{size.cols}\n")
+  tty.write(b"open-write: ok\n")
   verify_reopen()
 }
