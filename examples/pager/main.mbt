@@ -119,6 +119,8 @@ fn Dispatcher::dispatch(
       }
       Input(Mouse({ kind: Scroll(Up), .. })) => commands.push(Up(1))
       Input(Mouse({ kind: Scroll(Down), .. })) => commands.push(Down(1))
+      Input(Mouse({ kind: Scroll(Left), .. })) => commands.push(Left(1))
+      Input(Mouse({ kind: Scroll(Right), .. })) => commands.push(Right(1))
       Input(_) => ()
       Resize(size) => commands.push(Resize(size))
     }
@@ -151,7 +153,7 @@ fn main {
     let key = Key(Char(('0'.to_int() + i).unsafe_to_char()))
     count_map[key] = count_binding
   }
-  let countable : Array[(Key, Command)] = [
+  let countable : Map[Key, Command] = Map <| [
     (Key(Char('j')), Down(1)),
     (Key(Down), Down(1)),
     (Key(Char('k')), Up(1)),
@@ -173,8 +175,7 @@ fn main {
     let key = Key(Char(('0'.to_int() + i).unsafe_to_char()))
     root_map[key] = count_binding
   }
-  for pair in countable {
-    let (key, cmd) = pair
+  for key, cmd in countable {
     count_map[key] = Command(cmd)
     root_map[key] = Command(cmd)
   }
