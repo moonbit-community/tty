@@ -151,6 +151,7 @@ moon run examples/color
 moon run examples/cursor
 moon run examples/pager -- README.md
 moon run examples/agent
+moon run examples/installer -- --moon-home /tmp/moonbit-demo
 ```
 
 To exercise the wasm backend, for example:
@@ -171,6 +172,10 @@ The examples are manual validation tools, not framework APIs:
 - `examples/pager` demonstrates primary-screen paging with a fixed status row.
 - `examples/agent` demonstrates a Codex-like primary-screen transcript, input
   composer, delayed queued input, and shell command execution.
+- `examples/installer` demonstrates a MoonBit toolchain installer frontend with
+  streaming downloads, OSC 11 light/dark theme detection, OSC 9;4 terminal
+  progress reporting, OSC 8 hyperlinks, DECSCUSR cursor style, and bracketed
+  paste.
 
 ## Design Boundaries
 

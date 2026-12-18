@@ -246,6 +246,10 @@ module:
   region that starts at the current cursor location, probes cursor position when
   available, and uses scrolling margins to keep finalized transcript insertion
   above the composer
+- `examples/installer` validates inline primary-screen progress rendering,
+  OSC 11 theme detection, OSC 9;4 terminal progress states, OSC 8 hyperlinks,
+  DECSCUSR cursor style, and bracketed paste in a real MoonBit toolchain
+  installer flow
 
 These commands can carry small UI experiments, but public API decisions should
 be recorded in `docs/architecture.md` or an active task plan before being moved
