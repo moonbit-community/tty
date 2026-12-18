@@ -1,7 +1,7 @@
 ///|
 async fn write_line(tty : @tty.Tty, line : String) -> Unit {
-  tty.write(line)
-  tty.write("\r\n")
+  @io.Utf8Writer(tty).write(line)
+  tty.write(b"\r\n")
 }
 
 ///|

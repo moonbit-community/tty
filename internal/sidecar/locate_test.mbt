@@ -17,7 +17,7 @@ async test "open and reap the sidecar repeatedly" {
 /// failure, not that the directory was already gone.
 async test "a failed open reports the sidecar's failure" {
   let sidecar = @sidecar.open() catch {
-    @os_error.OSError(_, ..) as err if err.is_ENOENT() =>
+    @os_error.OsError(NotFound, ..) as err =>
       fail("open reported a cleanup error: \{err}")
     _ => return
   }

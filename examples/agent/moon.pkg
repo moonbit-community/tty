@@ -1,7 +1,8 @@
 import {
-  "moonbitlang/async",
-  "moonbitlang/async/aqueue",
-  "moonbitlang/async/process",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/aqueue",
+  "moonbitlang/core/async/io" @async/io,
+  "moonbitlang/core/async/process",
   "kawaz/grapheme",
   "moonbit-community/unicodewidth",
   "moonbit-community/tty",

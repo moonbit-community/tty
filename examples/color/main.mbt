@@ -1,6 +1,6 @@
 ///|
 async fn write(tty : @tty.Tty, text : String) -> Unit {
-  tty.write(text)
+  @io.Utf8Writer(tty).write(text)
 }
 
 ///|

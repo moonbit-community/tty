@@ -44,14 +44,15 @@ fn clamp(value : Int32, min : Int32, max : Int32) -> Int32 {
 
 ///|
 async fn draw_box(tty : @tty.Tty, anchor : Anchor, size : Size) -> Unit {
+  let out = @io.Utf8Writer(tty)
   tty.set_cursor_position(anchor.top, anchor.left)
-  tty.write("+\{String::make(size.width, '-')}+")
+  out.write("+\{String::make(size.width, '-')}+")
   for row in 1..<=size.height {
     tty.set_cursor_position(anchor.top + row, anchor.left)
-    tty.write("|\{String::make(size.width, ' ')}|")
+    out.write("|\{String::make(size.width, ' ')}|")
   }
   tty.set_cursor_position(anchor.top + size.height + 1, anchor.left)
-  tty.write("+\{String::make(size.width, '-')}+")
+  out.write("+\{String::make(size.width, '-')}+")
 }
 
 ///|
@@ -62,7 +63,7 @@ async fn draw_marker(
   y : Int32,
 ) -> Unit {
   tty.set_cursor_position(pos.top + 1 + y, pos.left + 1 + x)
-  tty.write("@")
+  tty.write(b"@")
 }
 
 ///|
@@ -73,7 +74,7 @@ async fn erase_marker(
   y : Int32,
 ) -> Unit {
   tty.set_cursor_position(pos.top + 1 + y, pos.left + 1 + x)
-  tty.write(" ")
+  tty.write(b" ")
 }
 
 ///|
@@ -85,12 +86,13 @@ async fn draw_status(
   y : Int32,
   visible : Bool,
 ) -> Unit {
+  let out = @io.Utf8Writer(tty)
   tty.set_cursor_position(pos.top + size.height + 3, pos.left)
   let cursor = if visible { "shown" } else { "hidden" }
-  tty.write(
+  out.write(
     "WASD/HJKL move  C toggle cursor  Q quit  pos=(\{x},\{y}) cursor=\{cursor}",
   )
-  tty.write(String::make(12, ' '))
+  out.write(String::make(12, ' '))
 }
 
 ///|

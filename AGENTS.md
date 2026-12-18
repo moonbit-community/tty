@@ -7,7 +7,7 @@
   VT byte sequences, and host input decoding.
 - Keep the package below full TUI framework level. Do not add screen rendering,
   layout, widget, pane, or terminal-emulator state unless a plan explicitly
-  changes that scope. Raw file and stdio I/O belong in `moonbitlang/async`.
+  changes that scope. Raw file and stdio I/O belong in `moonbitlang/core/async`.
 
 ## References
 

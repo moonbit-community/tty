@@ -59,8 +59,8 @@ const RECORD_SIZE : Int32 = 20
 /// disambiguation) can only ever lose a read that had not returned yet; a
 /// header or partial payload already received stays in the buffer.
 struct Connection {
-  reader : &@async/io.Reader
-  writer : &@async/io.Writer
+  reader : &@async/io.BinaryReader
+  writer : &@async/io.BinaryWriter
   mut buf : FixedArray[Byte]
   mut len : Int32
   // A frame is one transaction on the command pipe: concurrent senders are
@@ -73,8 +73,8 @@ struct Connection {
 
 ///|
 pub fn Connection::new(
-  reader : &@async/io.Reader,
-  writer : &@async/io.Writer,
+  reader : &@async/io.BinaryReader,
+  writer : &@async/io.BinaryWriter,
 ) -> Connection {
   {
     reader,
@@ -96,10 +96,8 @@ async fn Connection::fill(self : Connection, needed : Int32) -> Bool {
     self.buf = grown
   }
   while self.len < needed {
-    let n = self.reader.read(
-      self.buf,
-      offset=self.len,
-      max_len=self.buf.length() - self.len,
+    let n = self.reader.read_into(
+      self.buf.mut_view(start=self.len, end=self.buf.length()),
     )
     if n == 0 {
       if self.len == 0 {

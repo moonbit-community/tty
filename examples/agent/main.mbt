@@ -519,7 +519,7 @@ fn format_shell_result(
 
 ///|
 async fn write(tty : @tty.Tty, text : String) -> Unit {
-  tty.write(text)
+  @async/io.Utf8Writer(tty).write(text)
 }
 
 ///|
@@ -1057,7 +1057,7 @@ async fn read_terminal_events(
 
 ///|
 fn schedule_queued_input(
-  group : @async.TaskGroup[Unit],
+  group : @async.TaskGroup,
   events : @aqueue.Queue[AgentEvent],
   input : String,
   shell_mode : Bool,
@@ -1070,23 +1070,23 @@ fn schedule_queued_input(
 
 ///|
 fn schedule_shell_command(
-  group : @async.TaskGroup[Unit],
+  group : @async.TaskGroup,
   events : @aqueue.Queue[AgentEvent],
   command : String,
 ) -> Unit {
   group.spawn_bg(no_wait=true) <| () => {
     let event = try {
-      let (process_stdin, process_stdin_write) = @process.write_to_process()
-      process_stdin_write.close()
-      let (exit_code, output) = @process.collect_output_merged(
+      let result = @process.run(
         shell_program(),
         shell_args(command),
-        stdin=process_stdin,
+        stdin=Empty,
+        stdout=Collect,
+        stderr=DuplicateStdout,
       )
-      let output = output.text() catch {
-        _ => "<non-UTF-8 output: \{output.binary().length()} bytes>"
+      let output = result.stdout_text() catch {
+        _ => "<non-UTF-8 output: \{result.stdout_binary().length()} bytes>"
       }
-      ShellResult(command~, exit_code~, output~)
+      ShellResult(command~, exit_code=result.exit_code, output~)
     } catch {
       error =>
         ShellResult(
@@ -1151,7 +1151,7 @@ async fn append_shell_result(
 ///|
 async fn submit_text(
   tty : @tty.Tty,
-  group : @async.TaskGroup[Unit],
+  group : @async.TaskGroup,
   events : @aqueue.Queue[AgentEvent],
   text : String,
   shell_mode : Bool,

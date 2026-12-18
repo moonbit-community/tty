@@ -2,10 +2,6 @@ name = "moonbit-community/tty"
 
 version = "0.8.0"
 
-import {
-  "moonbitlang/async@0.22.7",
-}
-
 readme = "README.md"
 
 repository = "https://github.com/moonbit-community/tonyfettes-tty"

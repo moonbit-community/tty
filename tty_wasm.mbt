@@ -14,7 +14,7 @@ async fn open_tty() -> Tty {
 
 ///|
 #warnings("-unused_error_type")
-fn backend_size(backend : Backend) -> (Int32, Int32) raise @os_error.OSError {
+fn backend_size(backend : Backend) -> (Int32, Int32) raise {
   backend.size()
 }
 

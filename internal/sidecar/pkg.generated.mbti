@@ -2,7 +2,7 @@
 package "moonbit-community/tty/internal/sidecar"
 
 import {
-  "moonbitlang/async/io",
+  "moonbitlang/core/async/io",
   "moonbitlang/core/debug",
 }
 
@@ -21,6 +21,7 @@ pub suberror Resized
 
 #derive(@debug.Debug)
 pub suberror SidecarError {
+  Unavailable(String)
   RemoteError(String)
   UnsupportedVersion(Int32)
   MissingHello
@@ -30,10 +31,11 @@ pub suberror SidecarError {
   UnknownTag(UInt32)
   FrameTooLarge(UInt32)
 }
+pub impl Show for SidecarError
 
 // Types and methods
 type Connection
-pub fn Connection::new(&@io.Reader, &@io.Writer) -> Self
+pub fn Connection::new(&@io.BinaryReader, &@io.BinaryWriter) -> Self
 pub async fn Connection::read_frame(Self) -> Frame?
 pub async fn Connection::set_raw(Self, Bool) -> Unit
 pub async fn Connection::write(Self, BytesView) -> Unit
@@ -55,10 +57,9 @@ pub async fn Sidecar::read_into(Self, MutArrayView[Byte]) -> Int32
 pub async fn Sidecar::set_raw(Self, Bool) -> Unit
 pub fn Sidecar::size(Self) -> (Int32, Int32)
 pub async fn Sidecar::wait(Self) -> Unit nocancel
-pub async fn Sidecar::write(Self, &@io.Data) -> Unit
-pub async fn Sidecar::write_once(Self, Bytes, offset~ : Int32, len~ : Int32) -> Int32
-pub async fn Sidecar::write_reader(Self, &@io.Reader) -> Unit
-pub impl @io.Writer for Sidecar
+pub async fn Sidecar::write(Self, BytesView) -> Unit raise @io.WriterError
+pub async fn Sidecar::write_reader(Self, &@io.BinaryReader) -> Unit
+pub impl @io.BinaryWriter for Sidecar
 
 // Type aliases
 

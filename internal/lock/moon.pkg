@@ -1,7 +1,7 @@
 import {
-  "moonbitlang/async/semaphore" @async/semaphore,
+  "moonbitlang/core/async",
 }
 
 import {
-  "moonbitlang/async",
+  "moonbitlang/core/async",
 } for "test"
