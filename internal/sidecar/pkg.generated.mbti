@@ -31,6 +31,7 @@ pub suberror SidecarError {
   UnknownTag(UInt32)
   FrameTooLarge(UInt32)
 }
+pub impl Show for SidecarError
 
 // Types and methods
 type Connection

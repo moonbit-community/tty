@@ -32,13 +32,15 @@ with `moonbitlang/core/async/io.BinaryWriter` and `moonbitlang/core/async/tty`.
   `pkg.generated.mbti`.
 - `internal/lock` switches from `@async/semaphore.Semaphore(1)` to
   `@core/async.Mutex` while keeping its package interface unchanged.
-- `internal/sidecar` switches `Sidecar` and `Connection` to
-  `moonbitlang/core/async/io` (`BinaryReader` / `BinaryWriter`) and
+- `internal/sidecar` switches `Connection` to `moonbitlang/core/async/io`
+  (`BinaryReader` / `BinaryWriter`), `Sidecar` to `BinaryWriter` (keeping its
+  chunked `Sidecar::read_into` method), and `Sidecar` process spawning to
   `moonbitlang/core/async/process` (`OrphanProcess` via `spawn_orphan` with
   `stdin=FeedFromParent, stdout=Collect`). Because
   `moonbitlang/core/async/os_error.OsError` is not externally constructible
   from a `Kind` and does not export `errno_ENOTSUP`, missing sidecar lookup
-  errors move to a dedicated `SidecarError::Unavailable(String)` variant.
+  errors move to a dedicated `SidecarError::Unavailable(String)` variant with
+  `impl Show`.
 - `internal/sidecar/protocol_test.mbt` replaces `@async/pipe.pipe()` with a
   test-local buffered in-memory `BinaryReader`/`BinaryWriter` pipe (`TestPipe`)
   because `moonbitlang/core/async/io.memory_pipe()` is unbuffered (rendezvous)
@@ -92,9 +94,10 @@ Breaking changes in root `pkg.generated.mbti`:
 Internal interface changes in `internal/sidecar/pkg.generated.mbti`:
 
 - Imports: replace `"moonbitlang/async/io"` with `"moonbitlang/core/async/io"`.
-- Add `SidecarError::Unavailable(String)`.
-- Switch `Connection::new` and `Sidecar` stream impls from
-  `@async/io.Reader`/`Writer` to `@core/async/io.BinaryReader`/`BinaryWriter`.
+- Add `SidecarError::Unavailable(String)` and `pub impl Show for SidecarError`.
+- Switch `Connection::new` from `&@io.Reader`/`&@io.Writer` to
+  `&@io.BinaryReader`/`&@io.BinaryWriter` and `Sidecar` from `@io.Writer` to
+  `@io.BinaryWriter` (retaining `Sidecar::read_into`).
 
 Unchanged `.mbti` files: `color`, `input`, `internal/lock`, `internal/input`,
 `internal/vt`, `internal/win32`.
@@ -105,8 +108,8 @@ Unchanged `.mbti` files: `color`, `input`, `internal/lock`, `internal/input`,
   `moon.mod`.
 - Single `Tty::write` calls remain serialized and atomic under concurrent
   writers via `write_lock`.
-- Native and wasm backends both surface `@core/async/io.ReaderError::UnexpectedEof`
-  on EOF through `Tty::read_event`.
+- Native and wasm backends both return `None` from `Tty::read_event` on clean
+  EOF via `ByteReader::read_into` returning `0`.
 - Native builds do not import or embed `internal/sidecar`.
 
 ## Acceptance criteria
@@ -140,7 +143,7 @@ Unchanged `.mbti` files: `color`, `input`, `internal/lock`, `internal/input`,
   - External consumer story: consumers get a zero-dependency `moonbit-community/tty` module whose `Tty` plugs directly into standard-library `@io.BinaryWriter` adapters (`@io.Utf8Writer(tty)`, `@io.BufferedWriter(tty)`, `write_reader`) without pulling in `moonbitlang/async`.
   - No internal helper leaked: `BinaryWriterImpl` stays private on `Tty`, `write_ctrl` and `write_lock` stay private fields, and `Tty` remains opaque.
 - Internal `internal/sidecar/pkg.generated.mbti`:
-  - Imports switched to `"moonbitlang/core/async/io"`, `SidecarError::Unavailable(String)` added, and `Connection`/`Sidecar` switched to `@io.BinaryReader`/`@io.BinaryWriter`.
+  - Imports switched to `"moonbitlang/core/async/io"`, `SidecarError::Unavailable(String)` and `pub impl Show for SidecarError` added (so missing-sidecar diagnostics remain readable through erased `Error`), `Connection::new` switched to `&@io.BinaryReader`/`&@io.BinaryWriter`, and `Sidecar` switched to `@io.BinaryWriter` (preserving `Sidecar::read_into`).
 - All other `.mbti` files (`color`, `input`, `internal/lock`, `internal/input`, `internal/vt`, `internal/win32`) remained unchanged after `moon info`.
 
 ## Result notes
@@ -150,8 +153,8 @@ Validated on macOS arm64 with `moon 0.1.20261207` / `moonc v1.0.0-rc2+ca74ebe6d`
 - `moon fmt --check`: clean.
 - `moon check --deny-warn`: clean (0 warnings, 0 errors).
 - `moon check --target wasm --deny-warn`: clean (0 warnings, 0 errors).
-- `moon test --deny-warn`: 208 passed, 0 failed (1 unsupported platform-specific test).
-- `moon test --target wasm --deny-warn`: 203 passed, 0 failed.
+- `moon test --deny-warn`: 226 passed, 0 failed (1 unsupported platform-specific test).
+- `moon test --target wasm --deny-warn`: 221 passed, 0 failed.
 - `moon -C tests test . --deny-warn -v`: 6/6 passed (native and wasm `Tty::open`, `resize event`, and `terminal queries preserve interleaved input` against real PTYs).
 - `moon -C tests/open check --deny-warn`, `tests/query`, `tests/resize` (native and wasm): clean.
 - `moon check --target native scripts/ci_sidecars.mbtx --deny-warn`: clean (0 errors; only the expected `flate` experimental-package note on single-file `.mbtx`).

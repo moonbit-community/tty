@@ -21,6 +21,25 @@ pub suberror SidecarError {
 }
 
 ///|
+pub impl Show for SidecarError with fn output(self, logger) {
+  match self {
+    Unavailable(message) => logger.write_string(message)
+    RemoteError(message) => logger.write_string("sidecar error: \{message}")
+    UnsupportedVersion(version) =>
+      logger.write_string("unsupported sidecar protocol version: \{version}")
+    MissingHello =>
+      logger.write_string("sidecar exited before sending hello frame")
+    ConnectionBroken => logger.write_string("sidecar connection broken")
+    UnexpectedEof => logger.write_string("unexpected EOF reading sidecar frame")
+    MalformedFrame(tag~) =>
+      logger.write_string("malformed sidecar frame (tag=\{tag})")
+    UnknownTag(tag) => logger.write_string("unknown sidecar frame tag: \{tag}")
+    FrameTooLarge(len) =>
+      logger.write_string("sidecar frame too large: \{len} bytes")
+  }
+}
+
+///|
 /// A running sidecar process. Reading from it yields the terminal input as VT
 /// bytes on every platform: the Windows sidecar's raw console records are
 /// encoded into VT input bytes as they arrive. Writing to it writes to the
