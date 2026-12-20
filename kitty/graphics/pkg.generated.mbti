@@ -1,0 +1,85 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbit-community/tty/kitty/graphics"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum DeleteTarget {
+  All
+  Image(id~ : UInt32, placement_id~ : UInt32?)
+  ImageNumber(number~ : UInt32, placement_id~ : UInt32?)
+  AtCursor
+  AtCell(col~ : Int32, row~ : Int32)
+  AtCellZ(col~ : Int32, row~ : Int32, z_index~ : Int32)
+  Column(Int32)
+  Row(Int32)
+  ZIndex(Int32)
+  IdRange(start~ : UInt32, end~ : UInt32)
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct FileSource {
+  path : String
+  offset : Int64?
+  size : Int64?
+}
+pub fn FileSource::FileSource(String, offset? : Int64, size? : Int64) -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum ImageFormat {
+  Png
+  Rgb(width~ : Int32, height~ : Int32)
+  Rgba(width~ : Int32, height~ : Int32)
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum ImageSource {
+  Direct(BytesView)
+  File(FileSource)
+  TempFile(FileSource)
+}
+pub fn ImageSource::file(String, offset? : Int64, size? : Int64) -> Self
+pub fn ImageSource::temp_file(String, offset? : Int64, size? : Int64) -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct Placement {
+  placement_id : UInt32?
+  columns : Int32?
+  rows : Int32?
+  source_x : Int32?
+  source_y : Int32?
+  source_width : Int32?
+  source_height : Int32?
+  cell_x_offset : Int32?
+  cell_y_offset : Int32?
+  z_index : Int32?
+  move_cursor : Bool
+}
+pub fn Placement::Placement(placement_id? : UInt32, columns? : Int32, rows? : Int32, source_x? : Int32, source_y? : Int32, source_width? : Int32, source_height? : Int32, cell_x_offset? : Int32, cell_y_offset? : Int32, z_index? : Int32, move_cursor? : Bool) -> Self
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum QuietMode {
+  Verbose
+  ErrorsOnly
+  Silent
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct TransmitOptions {
+  image_id : UInt32?
+  image_number : UInt32?
+  compressed : Bool
+  quiet : QuietMode
+}
+pub fn TransmitOptions::TransmitOptions(image_id? : UInt32, image_number? : UInt32, compressed? : Bool, quiet? : QuietMode) -> Self
+
+// Type aliases
+
+// Traits

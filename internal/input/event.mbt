@@ -10,4 +10,10 @@ pub(all) enum Event {
   KeyboardEnhancementFlags(Int32)
   PrimaryDeviceAttributes(Bytes)
   DynamicColor(code~ : Int32, red~ : Int32, green~ : Int32, blue~ : Int32)
+  KittyGraphicsResponse(
+    image_id~ : UInt32,
+    image_number~ : UInt32,
+    placement_id~ : UInt32,
+    message~ : String,
+  )
 }

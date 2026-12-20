@@ -194,6 +194,7 @@ async fn[R : ByteReader] read_escape(
     }
     b'[' => read_csi(reader, source, esc_timeout_ms~)
     b']' => read_osc(reader, source, esc_timeout_ms~)
+    b'_' => read_apc(reader, source, esc_timeout_ms~)
     b'O' => Input(read_ss3(reader, source, esc_timeout_ms~))
     0x20..<0x7f as byte =>
       Input(
@@ -201,6 +202,141 @@ async fn[R : ByteReader] read_escape(
       )
     _ => Input(Unknown(reader.view().copy_to_bytes()))
   }
+}
+
+///|
+async fn[R : ByteReader] read_apc(
+  reader : EventReader,
+  source : R,
+  esc_timeout_ms~ : Int32,
+) -> Event {
+  for ;; {
+    guard @async.with_timeout_opt(esc_timeout_ms, () => reader.read_byte(source))
+      is Some(Some(byte)) else {
+      return match reader.view() {
+        [Esc, b'_'] =>
+          Input(Key(KeyEvent(Char('_'), modifiers=KeyModifiers(alt=true))))
+        _ => Input(Unknown(reader.view().copy_to_bytes()))
+      }
+    }
+    if byte == Esc {
+      guard @async.with_timeout_opt(esc_timeout_ms, () => {
+          reader.read_byte(source)
+        })
+        is Some(Some(next)) else {
+        return Input(Unknown(reader.view().copy_to_bytes()))
+      }
+      if next == b'\\' {
+        return parse_apc(reader.view())
+      }
+      if next == Esc {
+        reader.unread_byte()
+      }
+    }
+  }
+}
+
+///|
+fn parse_apc(apc : BytesView) -> Event {
+  match apc {
+    [Esc, b'_', b'G', .. payload, Esc, b'\\'] =>
+      parse_kitty_graphics_response(apc, payload)
+    _ => Input(Unknown(apc.copy_to_bytes()))
+  }
+}
+
+///|
+fn parse_kitty_graphics_response(apc : BytesView, payload : BytesView) -> Event {
+  guard split_kitty_graphics_payload(payload) is Some((control, message)) else {
+    return Input(Unknown(apc.copy_to_bytes()))
+  }
+  guard parse_kitty_graphics_control(control)
+    is Some((image_id, image_number, placement_id)) else {
+    return Input(Unknown(apc.copy_to_bytes()))
+  }
+  try @utf8.decode(message) catch {
+    _ => Input(Unknown(apc.copy_to_bytes()))
+  } noraise {
+    message =>
+      KittyGraphicsResponse(image_id~, image_number~, placement_id~, message~)
+  }
+}
+
+///|
+fn split_kitty_graphics_payload(payload : BytesView) -> (BytesView, BytesView)? {
+  for i = 0, rest = payload {
+    match rest {
+      [b';', .. message] => break Some((payload[:i], message))
+      [_, .. tail] => continue i + 1, tail
+      [] => break None
+    }
+  }
+}
+
+///|
+fn split_comma_field(view : BytesView) -> (BytesView, BytesView?) {
+  for i = 0, rest = view {
+    match rest {
+      [b',', .. tail] => break (view[:i], Some(tail))
+      [_, .. tail] => continue i + 1, tail
+      [] => break (view, None)
+    }
+  }
+}
+
+///|
+fn parse_kitty_graphics_control(
+  control : BytesView,
+) -> (UInt32, UInt32, UInt32)? {
+  if control is [] {
+    return Some((0U, 0U, 0U))
+  }
+  for rest = control, image_id = 0U, image_number = 0U, placement_id = 0U {
+    let (field, tail) = split_comma_field(rest)
+    guard parse_kitty_graphics_field(field) is Some((key, value)) else {
+      break None
+    }
+    let (image_id, image_number, placement_id) = match key {
+      b'i' => (value, image_number, placement_id)
+      b'I' => (image_id, value, placement_id)
+      b'p' => (image_id, image_number, value)
+      _ => (image_id, image_number, placement_id)
+    }
+    match tail {
+      Some(next) => continue next, image_id, image_number, placement_id
+      None => break Some((image_id, image_number, placement_id))
+    }
+  }
+}
+
+///|
+fn parse_kitty_graphics_field(field : BytesView) -> (Byte, UInt32)? {
+  match field {
+    [key, b'=', .. value] =>
+      match parse_uint32_decimal(value) {
+        Some(value) => Some((key, value))
+        None => None
+      }
+    _ => None
+  }
+}
+
+///|
+fn parse_uint32_decimal(bytes : BytesView) -> UInt32? {
+  guard bytes is [_, ..] else { return None }
+  let mut value : UInt64 = 0UL
+  for byte in bytes {
+    match byte {
+      b'0'..<=b'9' => {
+        value = value * 10UL + (byte - b'0').to_uint64()
+        if value > 0xFFFF_FFFFUL {
+          return None
+        }
+      }
+      _ => return None
+    }
+  }
+  Some(value.to_uint())
 }
 
 ///|

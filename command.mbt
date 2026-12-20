@@ -57,6 +57,28 @@ pub(all) enum Command {
   SetReverse
   ResetReverse
   ResetStyle
+  TransmitKittyImage(
+    @graphics.ImageSource,
+    format~ : @graphics.ImageFormat,
+    options~ : @graphics.TransmitOptions,
+  )
+  DisplayKittyImage(
+    @graphics.ImageSource,
+    format~ : @graphics.ImageFormat,
+    options~ : @graphics.TransmitOptions,
+    placement~ : @graphics.Placement,
+  )
+  PlaceKittyImage(
+    image_id~ : UInt32?,
+    image_number~ : UInt32?,
+    placement~ : @graphics.Placement,
+    quiet~ : @graphics.QuietMode,
+  )
+  DeleteKittyImages(
+    @graphics.DeleteTarget,
+    free_data~ : Bool,
+    quiet~ : @graphics.QuietMode,
+  )
 }
 
 ///|
@@ -117,6 +139,20 @@ fn Command::write_to(self : Command, buf : @buffer.Buffer) -> Unit {
     SetReverse => buf.write_bytesview(@vt.reverse)
     ResetReverse => buf.write_bytesview(@vt.reset_reverse)
     ResetStyle => buf.write_bytesview(@vt.reset_style)
+    TransmitKittyImage(source, format~, options~) =>
+      @vt.write_transmit_kitty_image(buf, source, format~, options~)
+    DisplayKittyImage(source, format~, options~, placement~) =>
+      @vt.write_display_kitty_image(buf, source, format~, options~, placement~)
+    PlaceKittyImage(image_id~, image_number~, placement~, quiet~) =>
+      @vt.write_place_kitty_image(
+        buf,
+        image_id?,
+        image_number?,
+        placement~,
+        quiet~,
+      )
+    DeleteKittyImages(target, free_data~, quiet~) =>
+      @vt.write_delete_kitty_images(buf, target, free_data~, quiet~)
   }
 }
 

@@ -4,6 +4,7 @@ import {
   "moonbitlang/core/buffer",
   "moonbit-community/tty/color",
   "moonbit-community/tty/input" @public_input,
+  "moonbit-community/tty/kitty/graphics",
   "moonbit-community/tty/internal/lock",
   "moonbit-community/tty/internal/input",
   "moonbit-community/tty/internal/vt",
@@ -20,6 +21,7 @@ import {
 }
 
 import {
+  "moonbit-community/tty/kitty/graphics",
   "moonbitlang/core/debug",
 } for "test"
 

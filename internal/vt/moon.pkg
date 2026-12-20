@@ -1,11 +1,13 @@
 import {
   "moonbit-community/tty/color",
+  "moonbit-community/tty/kitty/graphics" @kitty_graphics,
   "moonbitlang/core/buffer",
   "moonbitlang/core/encoding/base64",
   "moonbitlang/core/encoding/utf8",
 }
 
 import {
+  "moonbit-community/tty/kitty/graphics" @kitty_graphics,
   "moonbitlang/core/bench",
   "moonbitlang/core/buffer",
   "moonbitlang/core/debug",

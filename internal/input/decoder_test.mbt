@@ -312,6 +312,88 @@ async test "flush osc introducer as alt right bracket" {
 }
 
 ///|
+async test "kitty graphics response is a stream event" {
+  with_input(
+    b"\x1b_Gi=31,I=7,p=4;OK\x1b\\\x1b_Gi=4294967295;OK\x1b\\\x1b_G;EINVAL\x1b\\",
+    events => {
+      @debug.assert_eq(
+        events.read_event(),
+        KittyGraphicsResponse(
+          image_id=31U,
+          image_number=7U,
+          placement_id=4U,
+          message="OK",
+        ),
+      )
+      @debug.assert_eq(
+        events.read_event(),
+        KittyGraphicsResponse(
+          image_id=4294967295U,
+          image_number=0U,
+          placement_id=0U,
+          message="OK",
+        ),
+      )
+      @debug.assert_eq(
+        events.read_event(),
+        KittyGraphicsResponse(
+          image_id=0U,
+          image_number=0U,
+          placement_id=0U,
+          message="EINVAL",
+        ),
+      )
+    },
+  )
+}
+
+///|
+async test "invalid apc shapes remain unknown input" {
+  with_input(
+    b"\x1b_Xignored\x1b\\\x1b_Gbad;OK\x1b\\\x1b_Gi=4294967296;OK\x1b\\\x1b_Gi=1,;OK\x1b\\",
+    events => {
+      @debug.assert_eq(
+        events.read_event(),
+        input_unknown(b"\x1b_Xignored\x1b\\"),
+      )
+      @debug.assert_eq(
+        events.read_event(),
+        input_unknown(b"\x1b_Gbad;OK\x1b\\"),
+      )
+      @debug.assert_eq(
+        events.read_event(),
+        input_unknown(b"\x1b_Gi=4294967296;OK\x1b\\"),
+      )
+      @debug.assert_eq(
+        events.read_event(),
+        input_unknown(b"\x1b_Gi=1,;OK\x1b\\"),
+      )
+    },
+  )
+}
+
+///|
+async test "flush apc introducer as alt underscore" {
+  with_delayed_input(b"\x1b_", b"", 50, events => {
+    @debug.assert_eq(
+      events.read_event(esc_timeout_ms=10),
+      input_key(KeyEvent(Char('_'), modifiers=KeyModifiers(alt=true))),
+    )
+  })
+}
+
+///|
+async test "unclosed apc at eof flushes unknown then returns None" {
+  with_input(b"\x1b_Gi=31;OK", events => {
+    @debug.assert_eq(
+      events.read_event_opt(),
+      Some(input_unknown(b"\x1b_Gi=31;OK")),
+    )
+    @debug.assert_eq(events.read_event_opt(), None)
+  })
+}
+
+///|
 async test "invalid private response shapes remain unknown input" {
   with_input(b"\x1b[?u\x1b[?1;2u\x1b[?c\x1b[?1;c", events => {
     @debug.assert_eq(events.read_event(), input_unknown(b"\x1b[?u"))

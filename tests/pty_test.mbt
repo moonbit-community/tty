@@ -95,7 +95,27 @@ async fn run_query_test(
   pty.write(b"b\x1b[?1u")
   let kitty_yes = read_until_or_fail(pty, "\u{1B}[?u\u{1B}[c")
   pty.write(b"\x1b[?1;2c")
-  let kitty_no = read_until_or_fail(pty, "\n")
+  let kitty_gfx_query = "\u{1B}_Gi=2147483647,s=1,v=1,a=q,t=d,f=24;AAAA\u{1B}\\\u{1B}[c"
+  let kitty_no = read_until_or_fail(pty, kitty_gfx_query)
+  // Send interleaved key + Kitty OK + trailing Primary DA; the query must drain
+  // the DA so the subsequent kitty keyboard query still observes its own reply.
+  pty.write(b"g\x1b_Gi=2147483647;OK\x1b\\\x1b[?1;2c")
+  let gfx_yes = read_until_or_fail(pty, "\u{1B}[?u\u{1B}[c")
+  pty.write(b"\x1b[?1u")
+  let kitty_after_gfx = read_until_or_fail(pty, kitty_gfx_query)
+  pty.write(b"\x1b[?1;2c")
+  let gfx_no = read_until_or_fail(pty, kitty_gfx_query)
+  pty.write(b"\x1b_Gi=2147483647;EINVAL\x1b\\\x1b[?1;2c")
+  let gfx_err_and_writes = read_until_or_fail(pty, "gfx-writes: done\n")
+  let expected_chunked = "\u{1B}_Ga=t,f=100,t=d,q=2,m=1,i=42;" +
+    "QUFB".repeat(1024) +
+    "\u{1B}\\\u{1B}_Gq=2,m=0;QQ==\u{1B}\\"
+  let expected_writes = expected_chunked +
+    "\u{1B}_Ga=T,f=100,t=d,q=2,i=7,c=4,r=2,C=1;YWJj\u{1B}\\" +
+    "\u{1B}_Ga=p,q=2,i=7,p=1,z=-1\u{1B}\\" +
+    "\u{1B}_Ga=d,d=I,i=7,p=1,q=2\u{1B}\\" +
+    "\u{1B}_Ga=t,f=24,s=1,v=1,t=d,o=z,q=2,i=8;AQID\u{1B}\\" +
+    "\u{1B}_Ga=d,d=A,q=2\u{1B}\\"
   assert_true(cpr.contains("cpr: row=7 col=9"))
   assert_true(cpr.contains("after-cpr: char=a"))
   assert_true(
@@ -105,6 +125,12 @@ async fn run_query_test(
   assert_true(kitty_yes.contains("kitty-yes: true"))
   assert_true(kitty_yes.contains("after-kitty: char=b"))
   assert_true(kitty_no.contains("kitty-no: false"))
+  assert_true(gfx_yes.contains("gfx-yes: true"))
+  assert_true(gfx_yes.contains("after-gfx: char=g"))
+  assert_true(kitty_after_gfx.contains("kitty-after-gfx: true"))
+  assert_true(gfx_no.contains("gfx-no: false"))
+  assert_true(gfx_err_and_writes.contains("gfx-err: false"))
+  assert_true(gfx_err_and_writes.contains(expected_writes))
   debug_inspect(pty.wait(), content="0")
 }
 
