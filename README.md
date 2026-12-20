@@ -162,6 +162,7 @@ moon run examples/raw
 moon run examples/input
 moon run examples/color
 moon run examples/cursor
+moon run examples/kitty_graphics
 moon run examples/pager -- README.md
 moon run examples/agent
 moon run examples/installer -- --moon-home /tmp/moonbit-demo
@@ -182,6 +183,10 @@ The examples are manual validation tools, not framework APIs:
   as they arrive.
 - `examples/color` prints a color specimen.
 - `examples/cursor` draws with cursor movement and erase sequences.
+- `examples/kitty_graphics` validates Kitty Graphics Protocol support detection,
+  zlib-compressed RGBA and RGB sprite uploads, cropped placements, `z_index`
+  layering, placement deletion/restoration, and optional local PNG display
+  (`-- /path/to/image.png`).
 - `examples/pager` demonstrates primary-screen paging with a fixed status row.
 - `examples/agent` demonstrates a Codex-like primary-screen transcript, input
   composer, delayed queued input, and shell command execution.

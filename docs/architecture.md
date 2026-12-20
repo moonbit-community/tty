@@ -270,6 +270,9 @@ module:
 - `examples/pager` validates primary-screen paging with a fixed status row and
   scrolling margins
 - `examples/color` validates SGR color output visually
+- `examples/kitty_graphics` validates Kitty Graphics Protocol support queries,
+  zlib-compressed RGBA and RGB sprite uploads, cropped placements, `z_index`
+  layering, placement deletion/restoration, and optional local PNG display
 - `examples/agent` validates primary-screen transcript output with a trailing input
   region that starts at the current cursor location, probes cursor position when
   available, and uses scrolling margins to keep finalized transcript insertion

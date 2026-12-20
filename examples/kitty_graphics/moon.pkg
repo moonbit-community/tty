@@ -1,0 +1,20 @@
+import {
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/io",
+  "moonbitlang/core/compress/zlib",
+  "moonbitlang/core/env",
+  "moonbit-community/tty",
+  "moonbit-community/tty/kitty/graphics",
+}
+
+import {
+  "moonbitlang/core/debug",
+} for "wbtest"
+
+supported_targets = "-all+native+wasm"
+
+pkgtype(kind: "executable")
+
+options(
+  "allow-experimental-packages": [ "moonbitlang/core/compress/zlib" ],
+)
