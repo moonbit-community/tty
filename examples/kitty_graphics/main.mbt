@@ -355,11 +355,16 @@ fn push_floating_placement_command(
 
 ///|
 async fn render_full(tty : @tty.Tty, state : DemoState) -> Unit {
+  // Never emit `EraseDisplay` (CSI 2 J) after uploading images: both Kitty and
+  // Ghostty treat ED2 as a full screen reset that evicts unplaced cached images.
   let cmds : Array[@tty.Command] = [
     BeginSynchronizedUpdate,
     DeleteKittyImages(All, free_data=false, quiet=Silent),
-    EraseDisplay,
   ]
+  for row in 1..<=state.size.rows {
+    cmds.push(SetCursorPosition(row~, col=1))
+    cmds.push(EraseLineAll)
+  }
   push_status_commands(cmds, state)
   push_text_backdrop_commands(cmds)
   if !state.cleared {
