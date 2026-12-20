@@ -4,6 +4,7 @@ package "moonbit-community/tty"
 import {
   "moonbit-community/tty/color",
   "moonbit-community/tty/input",
+  "moonbit-community/tty/kitty/graphics",
   "moonbitlang/core/async/io",
   "moonbitlang/core/debug",
 }
@@ -67,6 +68,10 @@ pub(all) enum Command {
   SetReverse
   ResetReverse
   ResetStyle
+  TransmitKittyImage(@graphics.ImageSource, format~ : @graphics.ImageFormat, options~ : @graphics.TransmitOptions)
+  DisplayKittyImage(@graphics.ImageSource, format~ : @graphics.ImageFormat, options~ : @graphics.TransmitOptions, placement~ : @graphics.Placement)
+  PlaceKittyImage(image_id~ : UInt32?, image_number~ : UInt32?, placement~ : @graphics.Placement, quiet~ : @graphics.QuietMode)
+  DeleteKittyImages(@graphics.DeleteTarget, free_data~ : Bool, quiet~ : @graphics.QuietMode)
 }
 
 #derive(Eq, Hash, @debug.Debug)
@@ -129,10 +134,12 @@ pub async fn Tty::close(Self) -> Unit nocancel
 pub async fn Tty::cursor_back(Self, Int32) -> Unit
 pub async fn Tty::cursor_forward(Self, Int32) -> Unit
 pub async fn Tty::cursor_up(Self, Int32) -> Unit
+pub async fn Tty::delete_kitty_images(Self, @graphics.DeleteTarget, free_data? : Bool, quiet? : @graphics.QuietMode) -> Unit
 pub async fn Tty::disable_auto_wrap(Self) -> Unit
 pub async fn Tty::disable_bracketed_paste(Self) -> Unit
 pub async fn Tty::disable_focus_tracking(Self) -> Unit
 pub async fn Tty::disable_mouse(Self) -> Unit
+pub async fn Tty::display_kitty_image(Self, @graphics.ImageSource, format~ : @graphics.ImageFormat, image_id? : UInt32, image_number? : UInt32, compressed? : Bool, placement? : @graphics.Placement, quiet? : @graphics.QuietMode) -> Unit
 pub async fn Tty::enable_auto_wrap(Self) -> Unit
 pub async fn Tty::enable_bracketed_paste(Self) -> Unit
 pub async fn Tty::enable_focus_tracking(Self) -> Unit
@@ -151,12 +158,14 @@ pub async fn Tty::hide_cursor(Self) -> Unit
 pub async fn Tty::leave_alt_screen(Self) -> Unit
 pub async fn Tty::leave_raw_mode(Self) -> Unit nocancel
 pub async fn Tty::open() -> Self
+pub async fn Tty::place_kitty_image(Self, image_id? : UInt32, image_number? : UInt32, placement? : @graphics.Placement, quiet? : @graphics.QuietMode) -> Unit
 pub async fn Tty::pop_keyboard_enhancement_flags(Self) -> Unit
 pub async fn Tty::push_keyboard_enhancement_flags(Self, KeyboardEnhancementFlags) -> Unit
 pub async fn Tty::query_cursor_color(Self, timeout_ms? : Int32) -> @color.Rgb16?
 pub async fn Tty::query_cursor_position(Self, timeout_ms? : Int32) -> CursorPosition?
 pub async fn Tty::query_default_background_color(Self, timeout_ms? : Int32) -> @color.Rgb16?
 pub async fn Tty::query_default_foreground_color(Self, timeout_ms? : Int32) -> @color.Rgb16?
+pub async fn Tty::query_kitty_graphics_support(Self, timeout_ms? : Int32) -> Bool
 pub async fn Tty::query_kitty_keyboard_support(Self, timeout_ms? : Int32) -> Bool
 pub async fn Tty::read_event(Self, esc_timeout_ms? : Int32) -> Event?
 pub async fn Tty::reset_background(Self) -> Unit
@@ -182,6 +191,7 @@ pub async fn Tty::set_reverse(Self) -> Unit
 pub async fn Tty::set_top_bottom_margins(Self, Int32, Int32) -> Unit
 pub async fn Tty::set_underline(Self) -> Unit
 pub async fn Tty::show_cursor(Self) -> Unit
+pub async fn Tty::transmit_kitty_image(Self, @graphics.ImageSource, format~ : @graphics.ImageFormat, image_id? : UInt32, image_number? : UInt32, compressed? : Bool, quiet? : @graphics.QuietMode) -> Unit
 pub fn Tty::window_size(Self) -> WindowSize raise
 pub async fn[T] Tty::with_alt_screen(Self, async () -> T) -> T
 pub async fn[T] Tty::with_bracketed_paste(Self, async () -> T) -> T

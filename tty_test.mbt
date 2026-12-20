@@ -181,3 +181,47 @@ test "command and flag hashes agree with Eq" {
   same_flags.combine(@tty.KeyboardEnhancementFlags::full())
   assert_eq(same_flags.finalize(), flags.finalize())
 }
+
+///|
+test "kitty graphics commands compare hash and debug print" {
+  let transmit : @tty.Command = TransmitKittyImage(
+    Direct(b"abc"),
+    format=Png,
+    options=TransmitOptions(image_id=7U),
+  )
+  let display : @tty.Command = DisplayKittyImage(
+    @graphics.ImageSource::file("/tmp/a.png"),
+    format=Png,
+    options=TransmitOptions(image_id=7U),
+    placement=Placement(columns=10, rows=5, move_cursor=false),
+  )
+  let place : @tty.Command = PlaceKittyImage(
+    image_id=Some(7U),
+    image_number=None,
+    placement=Placement(placement_id=2U, z_index=-1),
+    quiet=Silent,
+  )
+  let delete : @tty.Command = DeleteKittyImages(
+    Image(id=7U, placement_id=Some(2U)),
+    free_data=true,
+    quiet=Silent,
+  )
+  let seen : Map[@tty.Command, Int32] = Map([])
+  seen.set(transmit, 1)
+  seen.set(display, 2)
+  seen.set(place, 3)
+  seen.set(delete, 4)
+  assert_eq(seen.length(), 4)
+  assert_eq(seen.get(transmit), Some(1))
+  assert_eq(seen.get(delete), Some(4))
+  debug_inspect(
+    delete,
+    content=(
+      #|DeleteKittyImages(
+      #|  Image(id=7, placement_id=Some(2)),
+      #|  free_data=true,
+      #|  quiet=Silent,
+      #|)
+    ),
+  )
+}

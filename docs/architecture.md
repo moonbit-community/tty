@@ -33,6 +33,8 @@ operations:
 - decoded root terminal events through `Tty`
 - coordinated cursor position report queries through `Tty`
 - kitty keyboard protocol support queries through `Tty`
+- kitty graphics protocol support queries and image transmit, display,
+  placement, and delete commands through `Tty` and `Command`
 - OSC dynamic color queries through `Tty`
 - command helpers for common screen, cursor, color, and style operations
   through `Tty`
@@ -100,6 +102,8 @@ It should:
 - construct low-level SGR sequences and fixed SGR attribute bytes
 - construct foreground and background SGR sequences from semantic
   `@color.Color` values for root `Tty` methods
+- construct Kitty Graphics Protocol APC sequences (`a=q`, `a=t`, `a=T`, `a=p`,
+  `a=d`) from `@graphics` values for root `Tty` methods
 - document the standard or terminal family each sequence comes from
 
 It should not:
@@ -109,6 +113,7 @@ It should not:
 - depend on `@io.BinaryWriter`
 - remember cursor position
 - model a screen buffer
+- decode or compress image files
 
 Root `Tty` methods are the public output-command surface. Small CSI and SGR byte
 builders stay inside `internal/vt` as implementation helpers.
@@ -153,6 +158,28 @@ terminal response events can stay out of the downstream public event API.
 Color capability detection belongs in a future higher-level package or plan
 because it combines tty state, environment policy, and terminal conventions.
 
+### `kitty/graphics`
+
+`moonbit-community/tty/kitty/graphics` contains pure inert value types for the
+Kitty Graphics Protocol: `ImageFormat` (`Png`, `Rgb`, `Rgba`), `FileSource`,
+`ImageSource` (`Direct`, `File`, `TempFile`), `QuietMode`, `TransmitOptions`,
+`Placement`, and `DeleteTarget`.
+
+It should:
+
+- define protocol value types with `#derive(Eq, Debug, Hash)` and no mutable
+  public fields
+- stay independent from `Tty`, output streams, async I/O, and image codecs
+
+It should not:
+
+- construct APC byte sequences (that belongs in `internal/vt`)
+- decode image formats, resize pixels, or read files from disk
+- own image ID allocation or placement state
+
+Root `Tty` methods and `Command` variants take these values and delegate APC
+byte construction to `internal/vt`.
+
 ### `input`
 
 `moonbit-community/tty/input` contains public user input event values.
@@ -196,7 +223,8 @@ Current shape:
   their fallback event before returning `None` on the next read.
 - Internal stream `Event` contains public user input events and terminal
   responses such as cursor-position reports, kitty keyboard enhancement flags,
-  and primary device attributes replies.
+  primary device attributes replies, OSC dynamic color replies, and Kitty
+  graphics APC replies.
 - Terminal response events are consumed by root request/response methods and do
   not surface from root `Tty::read_event`.
 - `moonbit-community/tty/internal/input/csi` owns low-level CSI parameter
@@ -380,14 +408,17 @@ surface them through `Input(...)` rather than adding separate root event
 variants.
 
 Terminal request/response reports such as Cursor Position Report (`CSI row ;
-col R`), kitty keyboard enhancement flags (`CSI ? flags u`), and Primary Device
-Attributes replies (`CSI ? ... c`), and OSC dynamic color replies are not user
-input events. They may appear as low-level stream events, but root
-`Tty::read_event` should not surface them as public root events. Root
-request/response operations such as `Tty::query_cursor_position`,
-`Tty::query_kitty_keyboard_support`, and OSC dynamic color queries should use
+col R`), kitty keyboard enhancement flags (`CSI ? flags u`), Primary Device
+Attributes replies (`CSI ? ... c`), OSC dynamic color replies, and Kitty
+graphics APC replies (`ESC _G ... ESC \`) are not user input events. They may
+appear as low-level stream events, but root `Tty::read_event` should not
+surface them as public root events. Root request/response operations such as
+`Tty::query_cursor_position`, `Tty::query_kitty_keyboard_support`,
+`Tty::query_kitty_graphics_support`, and OSC dynamic color queries should use
 the shared reader, consume the matching response, and preserve interleaved input
-events for later `Tty::read_event` calls.
+events for later `Tty::read_event` calls. `Tty::query_kitty_graphics_support`
+also drains its fallback Primary DA reply after `OK` so the trailing reply does
+not leak into subsequent queries.
 
 ## Public API Rule
 

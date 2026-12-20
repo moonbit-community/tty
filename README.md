@@ -38,6 +38,10 @@ Use `Tty::open()` when an operation needs a real terminal handle:
 - terminal size: `Tty::window_size`
 - cursor position report: `Tty::query_cursor_position`
 - kitty keyboard protocol support query: `Tty::query_kitty_keyboard_support`
+- kitty graphics protocol support query and image commands:
+  `Tty::query_kitty_graphics_support`, `Tty::transmit_kitty_image`,
+  `Tty::display_kitty_image`, `Tty::place_kitty_image`, and
+  `Tty::delete_kitty_images`
 - dynamic color queries: `Tty::query_default_foreground_color`,
   `Tty::query_default_background_color`, and `Tty::query_cursor_color`
 - terminal events: `Tty::read_event`
@@ -82,6 +86,15 @@ truecolor values, and 16-bit RGB values returned by terminal color queries.
 Root `Tty` methods turn `Color` values into SGR output.
 Terminal dynamic color queries live on root `Tty` because they coordinate output
 requests with input-stream responses.
+
+### `moonbit-community/tty/kitty/graphics`
+
+Inert value types for the Kitty Graphics Protocol.
+
+The package models image formats (`Png`, `Rgb`, `Rgba`), payload sources
+(`Direct`, `File`, `TempFile`), quiet modes, transmission metadata, placement
+geometry, and delete targets. Root `Tty` methods and `Command` variants encode
+these values into Kitty Graphics APC sequences through `internal/vt`.
 
 ## Usage
 
@@ -187,6 +200,7 @@ The examples are manual validation tools, not framework APIs:
 - internal input decoding turns host input bytes into root terminal events and
   private terminal response events.
 - `color` only represents semantic color values.
+- `kitty/graphics` only represents Kitty Graphics Protocol value types.
 - Higher-level editing, layout, widgets, screen rendering, and terminal-emulator
   state belong outside this module unless the project plan changes.
 

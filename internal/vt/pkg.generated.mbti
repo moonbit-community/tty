@@ -3,6 +3,7 @@ package "moonbit-community/tty/internal/vt"
 
 import {
   "moonbit-community/tty/color",
+  "moonbit-community/tty/kitty/graphics",
   "moonbitlang/core/buffer",
 }
 
@@ -35,6 +36,8 @@ pub let cursor_style_steady_underline : Bytes
 
 pub fn cursor_up(Int32) -> Bytes
 
+pub fn delete_kitty_images(@graphics.DeleteTarget, free_data~ : Bool, quiet~ : @graphics.QuietMode) -> Bytes
+
 pub let disable_auto_wrap : Bytes
 
 pub let disable_bracketed_paste : Bytes
@@ -48,6 +51,8 @@ pub let disable_mouse_drag : Bytes
 pub let disable_mouse_motion : Bytes
 
 pub let disable_sgr_mouse : Bytes
+
+pub fn display_kitty_image(@graphics.ImageSource, format~ : @graphics.ImageFormat, options~ : @graphics.TransmitOptions, placement~ : @graphics.Placement) -> Bytes
 
 pub let enable_auto_wrap : Bytes
 
@@ -85,7 +90,11 @@ pub fn hyperlink(StringView, StringView, id? : StringView) -> Bytes
 
 pub let italic : Bytes
 
+pub let kitty_graphics_query_image_id : UInt32
+
 pub let leave_alt_screen : Bytes
+
+pub fn place_kitty_image(image_id? : UInt32, image_number? : UInt32, placement~ : @graphics.Placement, quiet~ : @graphics.QuietMode) -> Bytes
 
 pub let pop_keyboard_enhancement_flags : Bytes
 
@@ -108,6 +117,10 @@ pub let query_default_background_color : Bytes
 pub let query_default_foreground_color : Bytes
 
 pub let query_keyboard_enhancement_flags : Bytes
+
+pub let query_kitty_graphics_support : Bytes
+
+pub let query_kitty_graphics_support_with_da : Bytes
 
 pub let request_cursor_position : Bytes
 
@@ -147,6 +160,8 @@ pub fn set_top_bottom_margins(Int32, Int32) -> Bytes
 
 pub let show_cursor : Bytes
 
+pub fn transmit_kitty_image(@graphics.ImageSource, format~ : @graphics.ImageFormat, options~ : @graphics.TransmitOptions) -> Bytes
+
 pub let underline : Bytes
 
 pub fn write_begin_hyperlink(@buffer.Buffer, StringView, id? : StringView) -> Unit
@@ -167,7 +182,13 @@ pub fn write_cursor_prev_line(@buffer.Buffer, Int32) -> Unit
 
 pub fn write_cursor_up(@buffer.Buffer, Int32) -> Unit
 
+pub fn write_delete_kitty_images(@buffer.Buffer, @graphics.DeleteTarget, free_data~ : Bool, quiet~ : @graphics.QuietMode) -> Unit
+
+pub fn write_display_kitty_image(@buffer.Buffer, @graphics.ImageSource, format~ : @graphics.ImageFormat, options~ : @graphics.TransmitOptions, placement~ : @graphics.Placement) -> Unit
+
 pub fn write_hyperlink(@buffer.Buffer, StringView, StringView, id? : StringView) -> Unit
+
+pub fn write_place_kitty_image(@buffer.Buffer, image_id? : UInt32, image_number? : UInt32, placement~ : @graphics.Placement, quiet~ : @graphics.QuietMode) -> Unit
 
 pub fn write_progress_error(@buffer.Buffer, Int32) -> Unit
 
@@ -177,6 +198,8 @@ pub fn write_progress_paused(@buffer.Buffer, Int32) -> Unit
 
 pub fn write_push_keyboard_enhancement_flags(@buffer.Buffer, Int32) -> Unit
 
+pub fn write_query_kitty_graphics_support(@buffer.Buffer) -> Unit
+
 pub fn write_set_background(@buffer.Buffer, @color.Color) -> Unit
 
 pub fn write_set_clipboard(@buffer.Buffer, StringView) -> Unit
@@ -184,6 +207,8 @@ pub fn write_set_clipboard(@buffer.Buffer, StringView) -> Unit
 pub fn write_set_foreground(@buffer.Buffer, @color.Color) -> Unit
 
 pub fn write_set_top_bottom_margins(@buffer.Buffer, Int32, Int32) -> Unit
+
+pub fn write_transmit_kitty_image(@buffer.Buffer, @graphics.ImageSource, format~ : @graphics.ImageFormat, options~ : @graphics.TransmitOptions) -> Unit
 
 // Errors
 

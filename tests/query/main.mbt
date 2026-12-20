@@ -37,5 +37,46 @@ async fn main {
     }
     let kitty_no = tty.query_kitty_keyboard_support(timeout_ms=2000)
     @stdio.stdout.text.write("kitty-no: \{kitty_no}\n")
+    let gfx_yes = tty.query_kitty_graphics_support(timeout_ms=2000)
+    @stdio.stdout.text.write("gfx-yes: \{gfx_yes}\n")
+    match tty.read_event() {
+      Some(Input(Key({ code: Char(ch), .. }))) =>
+        @stdio.stdout.text.write("after-gfx: char=\{ch}\n")
+      other => @stdio.stdout.text.write("after-gfx: \{Repr(other)}\n")
+    }
+    let kitty_after_gfx = tty.query_kitty_keyboard_support(timeout_ms=2000)
+    @stdio.stdout.text.write("kitty-after-gfx: \{kitty_after_gfx}\n")
+    let gfx_no = tty.query_kitty_graphics_support(timeout_ms=2000)
+    @stdio.stdout.text.write("gfx-no: \{gfx_no}\n")
+    let gfx_err = tty.query_kitty_graphics_support(timeout_ms=2000)
+    @stdio.stdout.text.write("gfx-err: \{gfx_err}\n")
+    tty.transmit_kitty_image(
+      Direct(Bytes::make(3073, b'A')),
+      format=Png,
+      image_id=42U,
+    )
+    tty.display_kitty_image(
+      Direct(b"abc"),
+      format=Png,
+      image_id=7U,
+      placement=Placement(columns=4, rows=2, move_cursor=false),
+    )
+    tty.place_kitty_image(
+      image_id=7U,
+      placement=Placement(placement_id=1U, z_index=-1),
+    )
+    tty.delete_kitty_images(
+      Image(id=7U, placement_id=Some(1U)),
+      free_data=true,
+    )
+    tty.execute([
+      TransmitKittyImage(
+        Direct(b"\x01\x02\x03"),
+        format=Rgb(width=1, height=1),
+        options=TransmitOptions(image_id=8U, compressed=true),
+      ),
+      DeleteKittyImages(All, free_data=true, quiet=Silent),
+    ])
+    @stdio.stdout.text.write("gfx-writes: done\n")
   })
 }
