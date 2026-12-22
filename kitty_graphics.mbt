@@ -31,6 +31,8 @@ pub async fn Tty::query_kitty_graphics_support(
           Some(CursorPosition(..)) => ()
           Some(KeyboardEnhancementFlags(_)) => ()
           Some(DynamicColor(..)) => ()
+          Some(WindowPixelSize(..)) => ()
+          Some(CellPixelSize(..)) => ()
           Some(Input(event)) => self.pending_input.push(event)
           None => return
         }

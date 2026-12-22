@@ -35,7 +35,9 @@ Use `Tty::open()` when an operation needs a real terminal handle:
 - controlling terminal: `Tty::open()`
 - raw mode: `Tty::enter_raw_mode` and `Tty::leave_raw_mode` (idempotent);
   `Tty::with_raw_mode` scopes the pair
-- terminal size: `Tty::window_size`
+- terminal size: `Tty::window_size` (rows/columns),
+  `Tty::query_window_pixel_size` (`CSI 14 t`), and
+  `Tty::query_cell_pixel_size` (`CSI 16 t`)
 - cursor position report: `Tty::query_cursor_position`
 - kitty keyboard protocol support query: `Tty::query_kitty_keyboard_support`
 - kitty graphics protocol support query and image commands:

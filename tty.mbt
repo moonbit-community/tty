@@ -119,6 +119,8 @@ async fn Tty::read_decoded_input_event(
       Some(PrimaryDeviceAttributes(_)) => ()
       Some(DynamicColor(..)) => ()
       Some(KittyGraphicsResponse(..)) => ()
+      Some(WindowPixelSize(..)) => ()
+      Some(CellPixelSize(..)) => ()
       None => return None
     }
   }
@@ -200,6 +202,8 @@ pub async fn Tty::query_cursor_position(
         Some(PrimaryDeviceAttributes(_)) => ()
         Some(DynamicColor(..)) => ()
         Some(KittyGraphicsResponse(..)) => ()
+        Some(WindowPixelSize(..)) => ()
+        Some(CellPixelSize(..)) => ()
         None => return None
       }
     }
@@ -225,6 +229,8 @@ pub async fn Tty::query_kitty_keyboard_support(
         Some(CursorPosition(..)) => ()
         Some(DynamicColor(..)) => ()
         Some(KittyGraphicsResponse(..)) => ()
+        Some(WindowPixelSize(..)) => ()
+        Some(CellPixelSize(..)) => ()
         Some(Input(event)) => self.pending_input.push(event)
       }
     }
@@ -288,6 +294,8 @@ async fn Tty::query_dynamic_color(
         Some(KeyboardEnhancementFlags(_)) => ()
         Some(PrimaryDeviceAttributes(_)) => ()
         Some(KittyGraphicsResponse(..)) => ()
+        Some(WindowPixelSize(..)) => ()
+        Some(CellPixelSize(..)) => ()
         Some(Input(event)) => self.pending_input.push(event)
         None => return None
       }

@@ -16,4 +16,6 @@ pub(all) enum Event {
     placement_id~ : UInt32,
     message~ : String,
   )
+  WindowPixelSize(width~ : Int32, height~ : Int32)
+  CellPixelSize(width~ : Int32, height~ : Int32)
 }

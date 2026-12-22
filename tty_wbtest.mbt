@@ -12,6 +12,18 @@ test "root value types debug print" {
       #|Resize({ rows: 24, cols: 80 })
     ),
   )
+  let pixel = PixelSize::{ width: 1280, height: 720, }
+  debug_inspect(
+    pixel,
+    content=(
+      #|{ width: 1280, height: 720 }
+    ),
+  )
+  @debug.assert_eq(pixel, { width: 1280, height: 720, })
+  assert_true(pixel != { width: 1280, height: 721, })
+  let seen : Map[PixelSize, Int32] = Map([])
+  seen.set(pixel, 1)
+  assert_eq(seen.get({ width: 1280, height: 720, }), Some(1))
 }
 
 ///|

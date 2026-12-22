@@ -118,6 +118,12 @@ pub(all) enum MouseTrackingMode {
 }
 
 #derive(Eq, Hash, @debug.Debug)
+pub struct PixelSize {
+  width : Int32
+  height : Int32
+}
+
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum ProgressState {
   Hidden
   Normal(Int32)
@@ -161,12 +167,14 @@ pub async fn Tty::open() -> Self
 pub async fn Tty::place_kitty_image(Self, image_id? : UInt32, image_number? : UInt32, placement? : @graphics.Placement, quiet? : @graphics.QuietMode) -> Unit
 pub async fn Tty::pop_keyboard_enhancement_flags(Self) -> Unit
 pub async fn Tty::push_keyboard_enhancement_flags(Self, KeyboardEnhancementFlags) -> Unit
+pub async fn Tty::query_cell_pixel_size(Self, timeout_ms? : Int32) -> PixelSize?
 pub async fn Tty::query_cursor_color(Self, timeout_ms? : Int32) -> @color.Rgb16?
 pub async fn Tty::query_cursor_position(Self, timeout_ms? : Int32) -> CursorPosition?
 pub async fn Tty::query_default_background_color(Self, timeout_ms? : Int32) -> @color.Rgb16?
 pub async fn Tty::query_default_foreground_color(Self, timeout_ms? : Int32) -> @color.Rgb16?
 pub async fn Tty::query_kitty_graphics_support(Self, timeout_ms? : Int32) -> Bool
 pub async fn Tty::query_kitty_keyboard_support(Self, timeout_ms? : Int32) -> Bool
+pub async fn Tty::query_window_pixel_size(Self, timeout_ms? : Int32) -> PixelSize?
 pub async fn Tty::read_event(Self, esc_timeout_ms? : Int32) -> Event?
 pub async fn Tty::reset_background(Self) -> Unit
 pub async fn Tty::reset_bold(Self) -> Unit

@@ -1406,3 +1406,55 @@ async test "cancelled reader does not consume pending eof" {
   @debug.assert_eq(decoder.read_event(source, esc_timeout_ms=50), None)
   @debug.assert_eq(source.reads, 2)
 }
+
+///|
+async test "decodes xtwinops window and cell pixel size responses" {
+  with_input(b"\x1b[4;720;1280t\x1b[6;18;9t\x1b[4;0;0t\x1b[6;0;0t", events => {
+    @debug.assert_eq(
+      events.read_event(),
+      WindowPixelSize(width=1280, height=720),
+    )
+    @debug.assert_eq(events.read_event(), CellPixelSize(width=9, height=18))
+    @debug.assert_eq(events.read_event(), WindowPixelSize(width=0, height=0))
+    @debug.assert_eq(events.read_event(), CellPixelSize(width=0, height=0))
+    @debug.assert_eq(events.read_event_opt(), None)
+  })
+  with_input(b"a\x1b[4;600;800t\x1b[?1;2c", events => {
+    @debug.assert_eq(
+      events.read_event(),
+      input_key(KeyEvent(Char('a'), text="a")),
+    )
+    @debug.assert_eq(
+      events.read_event(),
+      WindowPixelSize(width=800, height=600),
+    )
+    @debug.assert_eq(
+      events.read_event(),
+      PrimaryDeviceAttributes(b"\x1b[?1;2c"),
+    )
+    @debug.assert_eq(events.read_event_opt(), None)
+  })
+}
+
+///|
+async test "falls back to unknown for other or malformed xtwinops responses" {
+  with_input(
+    b"\x1b[8;24;80t\x1b[4;720t\x1b[4;720;1280;1t\x1b[4;;1280t\x1b[?4;720;1280t\x1b[4;720:1;1280t",
+    events => {
+      let first = events.read_event()
+      let second = events.read_event()
+      let third = events.read_event()
+      let fourth = events.read_event()
+      let fifth = events.read_event()
+      let sixth = events.read_event()
+      // Verify all returned Unknown byte payloads stay isolated after later reads.
+      @debug.assert_eq(first, input_unknown(b"\x1b[8;24;80t"))
+      @debug.assert_eq(second, input_unknown(b"\x1b[4;720t"))
+      @debug.assert_eq(third, input_unknown(b"\x1b[4;720;1280;1t"))
+      @debug.assert_eq(fourth, input_unknown(b"\x1b[4;;1280t"))
+      @debug.assert_eq(fifth, input_unknown(b"\x1b[?4;720;1280t"))
+      @debug.assert_eq(sixth, input_unknown(b"\x1b[4;720:1;1280t"))
+      @debug.assert_eq(events.read_event_opt(), None)
+    },
+  )
+}
