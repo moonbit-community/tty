@@ -29,7 +29,9 @@ operations:
 - `Tty`, a narrow handle opened via `Tty::open()` that owns the controlling
   terminal and coordinates VT output, input decoding, resize notifications, and
   request/response protocols
-- terminal window size queries through `Tty`
+- terminal window size queries (`Tty::window_size`) and XTWINOPS pixel size
+  queries (`Tty::query_window_pixel_size` for `CSI 14 t`,
+  `Tty::query_cell_pixel_size` for `CSI 16 t`) through `Tty`
 - decoded root terminal events through `Tty`
 - coordinated cursor position report queries through `Tty`
 - kitty keyboard protocol support queries through `Tty`
@@ -223,8 +225,9 @@ Current shape:
   their fallback event before returning `None` on the next read.
 - Internal stream `Event` contains public user input events and terminal
   responses such as cursor-position reports, kitty keyboard enhancement flags,
-  primary device attributes replies, OSC dynamic color replies, and Kitty
-  graphics APC replies.
+  primary device attributes replies, OSC dynamic color replies, Kitty graphics
+  APC replies, and XTWINOPS window/cell pixel size replies (`CSI 4 ; h ; w t`
+  and `CSI 6 ; h ; w t`).
 - Terminal response events are consumed by root request/response methods and do
   not surface from root `Tty::read_event`.
 - `moonbit-community/tty/internal/input/csi` owns low-level CSI parameter
@@ -412,16 +415,19 @@ variants.
 
 Terminal request/response reports such as Cursor Position Report (`CSI row ;
 col R`), kitty keyboard enhancement flags (`CSI ? flags u`), Primary Device
-Attributes replies (`CSI ? ... c`), OSC dynamic color replies, and Kitty
-graphics APC replies (`ESC _G ... ESC \`) are not user input events. They may
-appear as low-level stream events, but root `Tty::read_event` should not
-surface them as public root events. Root request/response operations such as
-`Tty::query_cursor_position`, `Tty::query_kitty_keyboard_support`,
-`Tty::query_kitty_graphics_support`, and OSC dynamic color queries should use
-the shared reader, consume the matching response, and preserve interleaved input
-events for later `Tty::read_event` calls. `Tty::query_kitty_graphics_support`
-also drains its fallback Primary DA reply after `OK` so the trailing reply does
-not leak into subsequent queries.
+Attributes replies (`CSI ? ... c`), OSC dynamic color replies, Kitty graphics
+APC replies (`ESC _G ... ESC \`), and XTWINOPS pixel size replies
+(`CSI 4 ; height ; width t`, `CSI 6 ; height ; width t`) are not user input
+events. They may appear as low-level stream events, but root `Tty::read_event`
+should not surface them as public root events. Root request/response operations
+such as `Tty::query_cursor_position`, `Tty::query_kitty_keyboard_support`,
+`Tty::query_kitty_graphics_support`, `Tty::query_window_pixel_size`,
+`Tty::query_cell_pixel_size`, and OSC dynamic color queries should use the
+shared reader, consume the matching response, and preserve interleaved input
+events for later `Tty::read_event` calls. `Tty::query_kitty_graphics_support`,
+`Tty::query_window_pixel_size`, and `Tty::query_cell_pixel_size` also drain
+their fallback Primary DA reply so the trailing reply does not leak into
+subsequent queries.
 
 ## Public API Rule
 

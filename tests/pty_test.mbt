@@ -106,7 +106,15 @@ async fn run_query_test(
   pty.write(b"\x1b[?1;2c")
   let gfx_no = read_until_or_fail(pty, kitty_gfx_query)
   pty.write(b"\x1b_Gi=2147483647;EINVAL\x1b\\\x1b[?1;2c")
-  let gfx_err_and_writes = read_until_or_fail(pty, "gfx-writes: done\n")
+  let gfx_err = read_until_or_fail(pty, "\u{1B}[14t\u{1B}[c")
+  pty.write(b"w\x1b[4;720;1280t\x1b[?1;2c")
+  let win_px = read_until_or_fail(pty, "\u{1B}[16t\u{1B}[c")
+  pty.write(b"c\x1b[6;18;9t\x1b[?1;2c")
+  let cell_px = read_until_or_fail(pty, "\u{1B}[14t\u{1B}[c")
+  pty.write(b"\x1b[?1;2c")
+  let win_px_none = read_until_or_fail(pty, "\u{1B}[16t\u{1B}[c")
+  pty.write(b"\x1b[6;0;0t\x1b[?1;2cz")
+  let cell_px_zero_and_writes = read_until_or_fail(pty, "gfx-writes: done\n")
   let expected_chunked = "\u{1B}_Ga=t,f=100,t=d,q=2,m=1,i=42;" +
     "QUFB".repeat(1024) +
     "\u{1B}\\\u{1B}_Gq=2,m=0;QQ==\u{1B}\\"
@@ -129,8 +137,15 @@ async fn run_query_test(
   assert_true(gfx_yes.contains("after-gfx: char=g"))
   assert_true(kitty_after_gfx.contains("kitty-after-gfx: true"))
   assert_true(gfx_no.contains("gfx-no: false"))
-  assert_true(gfx_err_and_writes.contains("gfx-err: false"))
-  assert_true(gfx_err_and_writes.contains(expected_writes))
+  assert_true(gfx_err.contains("gfx-err: false"))
+  assert_true(win_px.contains("win-px: width=1280 height=720"))
+  assert_true(win_px.contains("after-win-px: char=w"))
+  assert_true(cell_px.contains("cell-px: width=9 height=18"))
+  assert_true(cell_px.contains("after-cell-px: char=c"))
+  assert_true(win_px_none.contains("win-px-none: none"))
+  assert_true(cell_px_zero_and_writes.contains("cell-px-zero: none"))
+  assert_true(cell_px_zero_and_writes.contains("after-cell-px-zero: char=z"))
+  assert_true(cell_px_zero_and_writes.contains(expected_writes))
   debug_inspect(pty.wait(), content="0")
 }
 

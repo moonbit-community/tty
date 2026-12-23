@@ -50,6 +50,49 @@ async fn main {
     @stdio.stdout.text.write("gfx-no: \{gfx_no}\n")
     let gfx_err = tty.query_kitty_graphics_support(timeout_ms=2000)
     @stdio.stdout.text.write("gfx-err: \{gfx_err}\n")
+    match tty.query_window_pixel_size(timeout_ms=2000) {
+      Some(size) =>
+        @stdio.stdout.text.write(
+          "win-px: width=\{size.width} height=\{size.height}\n",
+        )
+      None => @stdio.stdout.text.write("win-px: none\n")
+    }
+    match tty.read_event() {
+      Some(Input(Key({ code: Char(ch), .. }))) =>
+        @stdio.stdout.text.write("after-win-px: char=\{ch}\n")
+      other => @stdio.stdout.text.write("after-win-px: \{Repr(other)}\n")
+    }
+    match tty.query_cell_pixel_size(timeout_ms=2000) {
+      Some(size) =>
+        @stdio.stdout.text.write(
+          "cell-px: width=\{size.width} height=\{size.height}\n",
+        )
+      None => @stdio.stdout.text.write("cell-px: none\n")
+    }
+    match tty.read_event() {
+      Some(Input(Key({ code: Char(ch), .. }))) =>
+        @stdio.stdout.text.write("after-cell-px: char=\{ch}\n")
+      other => @stdio.stdout.text.write("after-cell-px: \{Repr(other)}\n")
+    }
+    match tty.query_window_pixel_size(timeout_ms=2000) {
+      Some(size) =>
+        @stdio.stdout.text.write(
+          "win-px-none: width=\{size.width} height=\{size.height}\n",
+        )
+      None => @stdio.stdout.text.write("win-px-none: none\n")
+    }
+    match tty.query_cell_pixel_size(timeout_ms=2000) {
+      Some(size) =>
+        @stdio.stdout.text.write(
+          "cell-px-zero: width=\{size.width} height=\{size.height}\n",
+        )
+      None => @stdio.stdout.text.write("cell-px-zero: none\n")
+    }
+    match tty.read_event() {
+      Some(Input(Key({ code: Char(ch), .. }))) =>
+        @stdio.stdout.text.write("after-cell-px-zero: char=\{ch}\n")
+      other => @stdio.stdout.text.write("after-cell-px-zero: \{Repr(other)}\n")
+    }
     tty.transmit_kitty_image(
       Direct(Bytes::make(3073, b'A')),
       format=Png,

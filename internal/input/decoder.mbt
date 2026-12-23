@@ -597,6 +597,7 @@ fn parse_csi(csi : BytesView) -> Event {
             _ => Input(parse_csi_key(csi, params, F3))
           }
         b'S' => Input(parse_csi_key(csi, params, F4))
+        b't' => parse_window_ops_response(csi, params)
         _ => Input(Unknown(csi.copy_to_bytes()))
       }
     _ => Input(Unknown(csi.copy_to_bytes()))
@@ -631,6 +632,23 @@ fn parse_cursor_position_params(params : Array[Int32?]) -> (Int32, Int32)? {
   match params {
     [Some(row), Some(col)] if row >= 1 && col >= 1 => Some((row, col))
     _ => None
+  }
+}
+
+///|
+fn parse_window_ops_response(
+  csi : BytesView,
+  params_bytes : BytesView,
+) -> Event {
+  guard @csi.parse_params(params_bytes) is Some(params) else {
+    return Input(Unknown(csi.copy_to_bytes()))
+  }
+  match params {
+    [Some(4), Some(height), Some(width)] if height >= 0 && width >= 0 =>
+      WindowPixelSize(width~, height~)
+    [Some(6), Some(height), Some(width)] if height >= 0 && width >= 0 =>
+      CellPixelSize(width~, height~)
+    _ => Input(Unknown(csi.copy_to_bytes()))
   }
 }
 

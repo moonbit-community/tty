@@ -51,6 +51,30 @@ pub let query_keyboard_enhancement_flags : Bytes = b"\x1b[?u"
 pub let request_primary_device_attributes : Bytes = b"\x1b[c"
 
 ///|
+/// Query terminal text area size in pixels, xterm XTWINOPS (`CSI 14 t`).
+///
+/// Terminals that support this request respond with `CSI 4 ; height ; width t`.
+pub let query_window_pixel_size : Bytes = b"\x1b[14t"
+
+///|
+/// Query terminal text area size in pixels (`CSI 14 t`) followed immediately
+/// by Primary DA (`CSI c`) so terminals that ignore XTWINOPS still answer
+/// deterministically.
+pub let query_window_pixel_size_with_da : Bytes = b"\x1b[14t\x1b[c"
+
+///|
+/// Query character cell size in pixels, xterm XTWINOPS (`CSI 16 t`).
+///
+/// Terminals that support this request respond with `CSI 6 ; height ; width t`.
+pub let query_cell_pixel_size : Bytes = b"\x1b[16t"
+
+///|
+/// Query character cell size in pixels (`CSI 16 t`) followed immediately by
+/// Primary DA (`CSI c`) so terminals that ignore XTWINOPS still answer
+/// deterministically.
+pub let query_cell_pixel_size_with_da : Bytes = b"\x1b[16t\x1b[c"
+
+///|
 /// Query xterm dynamic text foreground color, OSC 10.
 pub let query_default_foreground_color : Bytes = b"\x1b]10;?\x1b\\"
 
