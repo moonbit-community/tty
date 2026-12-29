@@ -2137,7 +2137,7 @@ async fn run_up_to_date_check(
 }
 
 ///|
-async fn main {
+fn main {
   let raw_args = @env.args()
   let cli_args : ArrayView[String] = if raw_args.length() > 1 {
     raw_args[1:]

@@ -1389,7 +1389,7 @@ async fn run_agent(tty : @tty.Tty) -> Unit {
 }
 
 ///|
-async fn main {
+fn main {
   let tty = @tty.Tty::open()
   defer tty.close()
   tty.with_raw_mode(() => run_agent(tty))
