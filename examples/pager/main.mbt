@@ -408,7 +408,7 @@ async fn with_pager_terminal(title : String, lines : Array[String]) -> Unit {
 }
 
 ///|
-async fn main {
+fn main {
   let args = parse_cli_args()
   let (title, lines) = load_content(args)
   with_pager_terminal(title, lines)

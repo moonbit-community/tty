@@ -1,5 +1,5 @@
 ///|
-async fn main {
+fn main {
   let tty = @tty.Tty::open()
   defer tty.close()
   tty.with_raw_mode(() => {

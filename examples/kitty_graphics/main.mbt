@@ -41,7 +41,7 @@ const SpriteTileCols : Int32 = 6
 const SpriteTileRows : Int32 = 3
 
 ///|
-async fn main {
+fn main {
   let png_path = parse_png_path(@env.args())
   let tty = @tty.Tty::open()
   defer tty.close()

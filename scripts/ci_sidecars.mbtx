@@ -83,7 +83,7 @@ let targets : Array[Target] = [
 let reproducible_env : Map[String, String] = { "SOURCE_DATE_EPOCH": "0" }
 
 ///|
-async fn main {
+fn main {
   let entries : Array[(String, Bytes)] = []
   match @env.args()[1:] {
     ["--reset"] => ()

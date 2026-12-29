@@ -35,7 +35,7 @@ async fn verify_reopen() -> Unit {
 }
 
 ///|
-async fn main {
+fn main {
   let tty = @tty.Tty::open()
   defer tty.close()
   let size = tty.window_size()

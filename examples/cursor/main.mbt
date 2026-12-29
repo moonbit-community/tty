@@ -1,5 +1,5 @@
 ///|
-async fn main {
+fn main {
   let tty = @tty.Tty::open()
   defer tty.close()
   with_screen(tty, () => tty.with_raw_mode(() => run_cursor_demo(tty)))
