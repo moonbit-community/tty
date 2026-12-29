@@ -1,0 +1,3 @@
+# Normalize all text files to LF across platforms so Windows checkouts do not
+# turn LF-only tool outputs (`pkg.generated.mbti`, `moon fmt`) into CRLF.
+* text=auto eol=lf
