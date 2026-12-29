@@ -7,6 +7,7 @@ test "csi sequences" {
 }
 
 ///|
-test "panic count decimal digits rejects negative input" {
+#panic
+test "count decimal digits rejects negative input" {
   ignore(count_decimal_digits(-1))
 }
