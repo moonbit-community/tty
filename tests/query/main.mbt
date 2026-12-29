@@ -108,10 +108,7 @@ fn main {
       image_id=7U,
       placement=Placement(placement_id=1U, z_index=-1),
     )
-    tty.delete_kitty_images(
-      Image(id=7U, placement_id=Some(1U)),
-      free_data=true,
-    )
+    tty.delete_kitty_images(Image(id=7U, placement_id=Some(1U)), free_data=true)
     tty.execute([
       TransmitKittyImage(
         Direct(b"\x01\x02\x03"),
