@@ -14,7 +14,9 @@ the terminal is usable again even after the parent was killed.
 
 ## How programs get one
 
-`Tty::open()` looks for the sidecar in this order, on every target:
+Only wasm builds use the sidecar: native builds call
+`moonbitlang/core/async/tty` directly and do not import or embed
+`internal/sidecar`. On wasm, `Tty::open()` looks for the sidecar in this order:
 
 1. The executable named by the `TTY_SIDECAR` environment variable. This is
    an override for tests, development and hosts where the next step is not
@@ -39,8 +41,9 @@ stamp the PE header with the current time and every rebuild would differ. With
 the pin, the same source and Zig version always produce the same bytes, which is
 what lets the `sidecars` check compare the committed table with a fresh build.
 
-PTY integration tests in `tests/` exercise the embedded sidecars by default, so
-changes to `sidecar/sidecar.c` should regenerate
+The wasm PTY integration tests in `tests/` exercise the embedded sidecars by
+default; native PTY runners use `moonbitlang/core/async/tty` directly. Changes
+to `sidecar/sidecar.c` should regenerate
 `internal/sidecar/sidecars.generated.mbt` before testing or opening a PR.
 
 Or build a standalone sidecar for a single host:
