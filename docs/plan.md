@@ -88,12 +88,33 @@ This board tracks implementation direction for `moonbit-community/tty`. Use
 | API-2 | done | change `Tty::read_event` (and internal `EventReader::read_event`) to return `Event?` (`None` on EOF) so callers use `while tty.read_event() is Some(event)` without catching EOF errors and `Event` stays pure (`Input` / `Resize`) | `docs/plans/2026-12-07-tty-read-event-option.md`, `internal/input/`, `tty.mbt`, `examples/`, `tests/`, `README.md`, `docs/architecture.md` | `Tty::read_event` returns `None` on clean EOF, flushes incomplete prefixes and unclosed pastes before returning `None` next, `query_*` treat EOF as `None`/`false`, and `.mbti` diff changes only `read_event`'s return type | `moon fmt --check`, `moon check --deny-warn` (native and wasm), `moon test --deny-warn` (native and wasm), `moon info`, `git diff --check` |
 | DEP-3 | done | migrate root module, internal packages, examples, nested test runners, and sidecar script from `moonbitlang/async@0.22.7` to `moonbitlang/core/async`, bump `.moonbit-version` to `1.0.0-rc2+ca74ebe6d`, and implement `@core/async/io.BinaryWriter` on `Tty` | `docs/plans/2026-12-15-migrate-core-async.md`, `.moonbit-version`, root package, `internal/{lock,input,win32,sidecar}/`, `examples/`, `tests/{open,query,resize}/`, `scripts/ci_sidecars.mbtx`, docs | `moonbit-community/tty` has zero external dependencies in `moon.mod`, `Tty` implements `@io.BinaryWriter` with atomic writes, `Tty::window_size` uses `raise`, and native/wasm checks and PTY tests pass cleanly | `moon fmt --check`, `moon check --deny-warn` (native and wasm), `moon test --deny-warn` (native and wasm), `moon -C tests test . --deny-warn -v`, nested test runners (native and wasm), `scripts/ci_sidecars.mbtx`, `moon info`, `git diff --check` |
 
+`WASM-1` records the original single-backend design. `TTY-29` later moved
+native targets to `moonbitlang/core/async/tty`; the sidecar remains the wasm
+backend only.
+
+## Additional Completed Plans
+
+These plans were implemented under this board but are recorded in
+`docs/plans/` without a numbered row above:
+
+- `docs/plans/2026-05-26-kitty-keyboard-protocol.md` — kitty keyboard protocol support
+- `docs/plans/2026-06-15-move-color-encoding-to-internal-vt.md` — move color SGR encoding into `internal/vt`
+- `docs/plans/2026-06-15-vt-write-helpers.md` — destination-passing VT write helpers
+- `docs/plans/2026-06-15-command-execute.md` — `Command` values and `Tty::execute` batching
+- `docs/plans/2026-06-15-sgr-set-method-names.md` — rename SGR enable methods to `set_*`
+- `docs/plans/2026-06-29-win32-control-key-state-newtype.md` — Win32 `ControlKeyState` newtype
+- `docs/plans/2026-12-07-input-byte-reader-read-into.md` — chunked `ByteReader::read_into` input decoding
+- `docs/plans/2026-12-20-kitty-graphics.md` — Kitty Graphics Protocol core support
+- `docs/plans/2026-12-23-pixel-size-queries.md` — XTWINOPS pixel size queries
+
 ## Current Rules
 
 - Keep `internal/vt` byte-only unless a plan explicitly introduces
   platform-dispatched output operations.
-- Keep `examples/input` as a demo. Its grapheme-aware buffer validates higher-level
-  editing behavior but does not create a public line-editing API.
+- Keep `examples/input` as an event-logger demo; it should print decoded
+  terminal events as they arrive rather than growing into a line editor. The
+  grapheme-aware composer in `examples/agent` validates higher-level editing
+  behavior without creating a public line-editing API.
 - When a task touches `.mbti`, include public API audit notes in its plan.
 - Resize events come from `moonbitlang/core/async/tty` on native and the tty
   sidecar on wasm, and are coalesced.
