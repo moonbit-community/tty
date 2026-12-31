@@ -49,10 +49,11 @@ Use `Tty::open()` when an operation needs a real terminal handle:
 - terminal events: `Tty::read_event`
 - output commands: cursor movement/visibility/style (DECSCUSR), cursor
   save/restore, line/display/scrollback erase, scroll margins, reverse index,
-  alternate screen, bracketed paste mode, SGR mouse tracking, focus tracking,
-  DEC auto wrap mode, foreground/background colors, text attributes, style
-  reset, hyperlinks (OSC 8), progress indicators (OSC 9;4), and system
-  clipboard write (OSC 52)
+  alternate screen, synchronized updates, bracketed paste mode, SGR mouse
+  tracking, focus tracking, DEC auto wrap mode, kitty keyboard enhancement
+  flags, foreground/background colors, text attributes, style reset,
+  hyperlinks (OSC 8), progress indicators (OSC 9;4), and system clipboard
+  write (OSC 52)
 
 Raw file and stdio byte I/O should use `moonbitlang/core/async/fs` and
 `moonbitlang/core/async/stdio` directly. The root package does not wrap them as
@@ -154,10 +155,9 @@ Examples live in a separate workspace member under `examples/`.
 
 All examples support `--target native` (the default) and `--target wasm`.
 Native programs use `moonbitlang/core/async/tty` directly. Wasm programs run
-locally through `moonrun`, using the host's sidecar; for a source checkout with
-an empty embedded sidecar table, build the sidecar as described in
-`sidecar/README.md` and set `TTY_SIDECAR` to its absolute path before running
-an interactive wasm example.
+locally through `moonrun` and use the sidecar executable embedded for the
+running OS/architecture. Set `TTY_SIDECAR` to an absolute path to override it
+with a locally built executable (see `sidecar/README.md`).
 
 ```sh
 moon run examples/raw

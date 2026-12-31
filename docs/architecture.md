@@ -296,10 +296,11 @@ they arrive rather than growing into a line editor.
 
 The mooncakes.io package carries the module sources, the generated interfaces
 and `README.md` only. The root `.moonignore` excludes `docs/`, `examples/`,
-`tests/`, `sidecar/`, `scripts/`, `AGENTS.md` and `moon.work`, because none of
-them is compiled by a consumer: `sidecar/sidecar.c` is a build input of this
-repository, not a native stub, and the executables a wasm build needs are
-already embedded in `internal/sidecar/sidecars.generated.mbt`. `moon.mod`
+`tests/`, `sidecar/`, `scripts/`, `AGENTS.md`, `moon.work`,
+`.moonbit-version`, and `.zig-version`, because none of them is needed by a
+consumer: `sidecar/sidecar.c` is a build input of this repository, not a native
+stub, and the executables a wasm build needs are already embedded in
+`internal/sidecar/sidecars.generated.mbt`. `moon.mod`
 `exclude` / `include` are not usable for this - current toolchains refuse to
 load a manifest that carries them - and `.moonignore` replaces the root
 `.gitignore` for packaging, so its patterns have to repeat anything that still
